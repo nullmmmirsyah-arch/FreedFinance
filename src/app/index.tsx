@@ -1,9 +1,37 @@
+import {
+  Bell,
+  Bookmark,
+  House,
+  Receipt,
+  Search,
+  Settings,
+  Share2,
+  ShoppingCart,
+  SlidersHorizontal,
+  Trash2,
+  Users,
+  Wallet,
+} from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Screen } from "@/components/ui/Screen";
+import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDR } from "@/utils/currency";
+
+const GALLERY_ICONS = [
+  Wallet,
+  Receipt,
+  ShoppingCart,
+  House,
+  Users,
+  Settings,
+  Bell,
+  SlidersHorizontal,
+];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -15,6 +43,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function Index() {
+  const colors = useThemeColors();
+
   return (
     <Screen>
       <View className="gap-2">
@@ -47,6 +77,53 @@ export default function Index() {
         <AppText variant="label" tabular>
           {formatIDR(4_500_000)}
         </AppText>
+      </Section>
+
+      <Section title="04 · Buttons">
+        <View className="flex-row flex-wrap items-center gap-3">
+          <Button>Tambah Transaksi</Button>
+          <Button variant="secondary">Lihat Laporan</Button>
+          <Button variant="ghost">Batal</Button>
+          <Button variant="danger">Hapus</Button>
+          <Button size="sm">Simpan</Button>
+          <Button loading>Menyimpan</Button>
+        </View>
+        <View className="flex-row items-center gap-3">
+          <IconButton
+            icon={Search}
+            accessibilityLabel="Cari transaksi"
+            tone="sage"
+          />
+          <IconButton
+            icon={Share2}
+            accessibilityLabel="Bagikan"
+            tone="accent"
+          />
+          <IconButton
+            icon={Bookmark}
+            accessibilityLabel="Simpan"
+            tone="neutral"
+          />
+          <IconButton
+            icon={Trash2}
+            accessibilityLabel="Hapus"
+            tone="accent"
+            size="sm"
+          />
+        </View>
+      </Section>
+
+      <Section title="11 · Iconography">
+        <View className="flex-row flex-wrap gap-3">
+          {GALLERY_ICONS.map((Icon, index) => (
+            <View
+              key={index}
+              className="h-11 w-11 items-center justify-center rounded-full bg-surface dark:bg-surface-dark"
+            >
+              <Icon color={colors.foreground} size={22} strokeWidth={2} />
+            </View>
+          ))}
+        </View>
       </Section>
     </Screen>
   );
