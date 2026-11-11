@@ -16,7 +16,7 @@
 - Dilarang hex literal, `bg-[#…]`, `text-[#…]`, `border-[#…]`, `fill-[#…]`, `stroke-[#…]` di `src/app/**` dan `src/components/**`. Satu-satunya pengecualian: `global.css` dan `src/constants/theme.ts`.
 - Dilarang `StyleSheet.create` di `src/app/**` dan `src/components/**`. Styling lewat `className`; inline `style` hanya untuk nilai dinamis non-warna (mis. `width: '68%'`).
 - Dark mode mengikuti system color scheme (`dark:` = `prefers-color-scheme`). Tidak ada `darkMode: 'class'`, tidak ada `tailwind.config.js`.
-- Font diakses lewat `font-sans`, `font-sans-medium`, `font-sans-semibold`, `font-sans-bold`, `font-sans-extrabold`. Jangan pakai `font-bold`/`font-semibold` untuk teks Nunito.
+- Font diakses lewat `font-nunito`, `font-nunito-medium`, `font-nunito-semibold`, `font-nunito-bold`, `font-nunito-extrabold`. Jangan pakai `font-bold`/`font-semibold` untuk teks Nunito, dan jangan pakai `font-sans` (di-override nativewind/theme di native).
 - Warna, ukuran, dan radius hanya dari nilai yang tercantum di plan/spec. Tidak ada nilai baru tanpa memperbarui `global.css` + `theme.ts` + `DESIGN.md`.
 - Teks ≥ 4.5:1, elemen UI ≥ 3:1. `primary-sage` (`#529E72`) tidak boleh menjadi latar teks.
 - Komponen menerima prop semantik (`tone`, `variant`, `size`), tidak pernah warna mentah.
@@ -313,12 +313,12 @@ tabular?: boolean
 ```
 Peta kelas wajib:
 ```
-display: 'font-sans-bold text-[32px] leading-[40px]'
-heading: 'font-sans-semibold text-2xl leading-8'
-title:   'font-sans-bold text-lg leading-6'
-body:    'font-sans text-base leading-6'
-label:   'font-sans-semibold text-sm leading-5'
-caption: 'font-sans-medium text-[13px] leading-[18px]'
+display: 'font-nunito-bold text-[32px] leading-[40px]'
+heading: 'font-nunito-semibold text-2xl leading-8'
+title:   'font-nunito-bold text-lg leading-6'
+body:    'font-nunito text-base leading-6'
+label:   'font-nunito-semibold text-sm leading-5'
+caption: 'font-nunito-medium text-[13px] leading-[18px]'
 default:   'text-foreground dark:text-foreground-dark'
 muted:     'text-muted dark:text-muted-dark'
 primary:   'text-primary dark:text-primary-dark'

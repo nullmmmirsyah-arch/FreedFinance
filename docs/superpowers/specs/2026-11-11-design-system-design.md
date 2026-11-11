@@ -110,11 +110,13 @@ Nunito, 5 wajah (static faces dari `@expo-google-fonts/nunito`):
 
 | Token CSS | Kelas | Font |
 |---|---|---|
-| `--font-sans` | `font-sans` | `Nunito_400Regular` |
-| `--font-sans-medium` | `font-sans-medium` | `Nunito_500Medium` |
-| `--font-sans-semibold` | `font-sans-semibold` | `Nunito_600SemiBold` |
-| `--font-sans-bold` | `font-sans-bold` | `Nunito_700Bold` |
-| `--font-sans-extrabold` | `font-sans-extrabold` | `Nunito_800ExtraBold` |
+| `--font-nunito` | `font-nunito` | `Nunito_400Regular` |
+| `--font-nunito-medium` | `font-nunito-medium` | `Nunito_500Medium` |
+| `--font-nunito-semibold` | `font-nunito-semibold` | `Nunito_600SemiBold` |
+| `--font-nunito-bold` | `font-nunito-bold` | `Nunito_700Bold` |
+| `--font-nunito-extrabold` | `font-nunito-extrabold` | `Nunito_800ExtraBold` |
+
+**Kenapa bukan `font-sans`:** `nativewind/theme` mendefinisikan `:root { @media ios { --font-sans: System } @media android { --font-sans: SystemAndroid } }` di luar layer, sehingga menimpa `--font-sans` kita di native. Token `--font-nunito*` tidak tersentuh override itu. Ditemukan saat Task 2 (lihat ledger).
 
 **Penting (native):** `font-bold` (utility weight) tidak memilih wajah static dengan andal di React Native. Karena itu font wajah dipilih lewat `font-sans-bold`, dst. Guard tidak mencegah `font-bold`, tapi dokumen + komponen yang menegakkan.
 
