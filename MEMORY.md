@@ -57,7 +57,13 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 - `scripts/check-design.mjs` — R1 hex `theme.ts` ⊆ `@theme`, R2 token wajib ada, R3 hex literal, R4 arbitrary color class, R5 `StyleSheet.create`. Dijalankan lewat `npm run check:design`.
 - `npm run verify` = guard + `node --test __tests__` + `tsc --noEmit`.
 
-**Status halaman:** `src/app/index.tsx` adalah **living style guide sementara** (semua komponen, data statis). Ganti dengan layar produk saat fitur pertama dibangun; jangan hapus komponennya.
+**Status halaman:** `src/app/index.tsx` adalah **living style guide sementara** (semua komponen, data statis, urut seksi 03–15). Ganti dengan layar produk saat fitur pertama dibangun; jangan hapus komponennya.
+
+**Verifikasi akhir (2026-11-11):**
+- `npm run verify` → guard bersih, 14/14 test PASS, `tsc --noEmit` bersih.
+- `expo export --platform web` dan `--platform ios` sukses. CSS hasil export memuat **36 token warna** (18 pasang light/dark) + 5 token font.
+- Dark mode dicek via computed style di dev server (mesin dalam dark mode): kanvas `rgb(15,23,42)` = `#0F172A`, kartu `rgb(30,41,59)` = `#1E293B`, input `rgb(40,53,72)` = `#283548`, tombol primary `rgb(110,231,183)` = `#6EE7B7` dengan teks `rgb(15,23,42)` = `#0F172A`, badge aman `rgb(25,51,37)` + teks `rgb(134,239,172)`, banner warning `rgb(58,35,18)` + teks `rgb(251,146,60)`.
+- **Keterbatasan:** screenshot browser tool gagal karena jendela desktop tidak terlihat (`Screenshot needs a visible tab`); user memilih melewati screenshot. Light mode diverifikasi lewat token di CSS hasil export + pasangan kelas `dark:` di komponen, **belum** lewat mata. Kalau ingin cek visual: `npx expo start`, buka `src/app/index.tsx`, lalu ganti tema sistem ke light.
 
 ## Next up
 

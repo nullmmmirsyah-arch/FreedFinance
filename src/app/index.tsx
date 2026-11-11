@@ -100,6 +100,40 @@ export default function Index() {
         </AppText>
       </Section>
 
+      <Section title="04 · Buttons">
+        <View className="flex-row flex-wrap items-center gap-3">
+          <Button>Tambah Transaksi</Button>
+          <Button variant="secondary">Lihat Laporan</Button>
+          <Button variant="ghost">Batal</Button>
+          <Button variant="danger">Hapus</Button>
+          <Button size="sm">Simpan</Button>
+          <Button loading>Menyimpan</Button>
+        </View>
+        <View className="flex-row items-center gap-3">
+          <IconButton
+            icon={Search}
+            accessibilityLabel="Cari transaksi"
+            tone="sage"
+          />
+          <IconButton
+            icon={Share2}
+            accessibilityLabel="Bagikan"
+            tone="accent"
+          />
+          <IconButton
+            icon={Bookmark}
+            accessibilityLabel="Simpan"
+            tone="neutral"
+          />
+          <IconButton
+            icon={Trash2}
+            accessibilityLabel="Hapus"
+            tone="accent"
+            size="sm"
+          />
+        </View>
+      </Section>
+
       <Section title="Cards">
         <Card>
           <View className="gap-1">
@@ -122,19 +156,6 @@ export default function Index() {
             </AppText>
           </View>
         </Card>
-      </Section>
-
-      <Section title="06 · Filter chips">
-        <View className="flex-row flex-wrap gap-2">
-          <Chip selected>Semua</Chip>
-          <Chip>Minggu Ini</Chip>
-          <Chip>Bulan Ini</Chip>
-          <Chip>Keluarga</Chip>
-          <Chip tone="subtle" selected>
-            Uang Bebas Pakai
-          </Chip>
-          <Chip disabled>Arsip</Chip>
-        </View>
       </Section>
 
       <Section title="05 · Inputs">
@@ -172,59 +193,16 @@ export default function Index() {
         </View>
       </Section>
 
-      <Section title="12 · Segmented">
-        <SegmentedControl
-          options={[
-            { value: "pemasukan", label: "Pemasukan" },
-            { value: "pengeluaran", label: "Pengeluaran" },
-            { value: "alokasi", label: "Alokasi Bebas" },
-          ]}
-          value={segment}
-          onChange={setSegment}
-        />
-      </Section>
-
-      <Section title="13 · Stepper">
-        <Stepper
-          value={stepperValue}
-          step={5_000_000}
-          min={0}
-          max={100_000_000}
-          onChange={setStepperValue}
-        />
-      </Section>
-
-      <Section title="04 · Buttons">
-        <View className="flex-row flex-wrap items-center gap-3">
-          <Button>Tambah Transaksi</Button>
-          <Button variant="secondary">Lihat Laporan</Button>
-          <Button variant="ghost">Batal</Button>
-          <Button variant="danger">Hapus</Button>
-          <Button size="sm">Simpan</Button>
-          <Button loading>Menyimpan</Button>
-        </View>
-        <View className="flex-row items-center gap-3">
-          <IconButton
-            icon={Search}
-            accessibilityLabel="Cari transaksi"
-            tone="sage"
-          />
-          <IconButton
-            icon={Share2}
-            accessibilityLabel="Bagikan"
-            tone="accent"
-          />
-          <IconButton
-            icon={Bookmark}
-            accessibilityLabel="Simpan"
-            tone="neutral"
-          />
-          <IconButton
-            icon={Trash2}
-            accessibilityLabel="Hapus"
-            tone="accent"
-            size="sm"
-          />
+      <Section title="06 · Filter chips">
+        <View className="flex-row flex-wrap gap-2">
+          <Chip selected>Semua</Chip>
+          <Chip>Minggu Ini</Chip>
+          <Chip>Bulan Ini</Chip>
+          <Chip>Keluarga</Chip>
+          <Chip tone="subtle" selected>
+            Uang Bebas Pakai
+          </Chip>
+          <Chip disabled>Arsip</Chip>
         </View>
       </Section>
 
@@ -293,15 +271,6 @@ export default function Index() {
         />
       </Section>
 
-      <Section title="14 · Banners">
-        <StatusBanner tone="success">
-          Alokasi Uang Bebas Pakai berhasil diperbarui
-        </StatusBanner>
-        <StatusBanner tone="warning">
-          Perlu penyesuaian anggaran belanja
-        </StatusBanner>
-      </Section>
-
       <Section title="11 · Iconography">
         <View className="flex-row flex-wrap gap-3">
           {GALLERY_ICONS.map((Icon, index) => (
@@ -313,6 +282,37 @@ export default function Index() {
             </View>
           ))}
         </View>
+      </Section>
+
+      <Section title="12 · Segmented">
+        <SegmentedControl
+          options={[
+            { value: "pemasukan", label: "Pemasukan" },
+            { value: "pengeluaran", label: "Pengeluaran" },
+            { value: "alokasi", label: "Alokasi Bebas" },
+          ]}
+          value={segment}
+          onChange={setSegment}
+        />
+      </Section>
+
+      <Section title="13 · Stepper">
+        <Stepper
+          value={stepperValue}
+          step={5_000_000}
+          min={0}
+          max={100_000_000}
+          onChange={setStepperValue}
+        />
+      </Section>
+
+      <Section title="14 · Banners">
+        <StatusBanner tone="success">
+          Alokasi Uang Bebas Pakai berhasil diperbarui
+        </StatusBanner>
+        <StatusBanner tone="warning">
+          Perlu penyesuaian anggaran belanja
+        </StatusBanner>
       </Section>
 
       <Section title="15 · Badges">
