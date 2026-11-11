@@ -1,6 +1,7 @@
 import {
   Bell,
   Bookmark,
+  ChevronDown,
   House,
   Receipt,
   Search,
@@ -12,8 +13,8 @@ import {
   Users,
   Wallet,
 } from "lucide-react-native";
-import type { ReactNode } from "react";
-import { View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
@@ -21,7 +22,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
+import { Input } from "@/components/ui/Input";
 import { Screen } from "@/components/ui/Screen";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Stepper } from "@/components/ui/Stepper";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDR } from "@/utils/currency";
 
@@ -47,6 +51,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function Index() {
   const colors = useThemeColors();
+  const [amount, setAmount] = useState(15_000_000);
+  const [segment, setSegment] = useState("pengeluaran");
+  const [stepperValue, setStepperValue] = useState(15_000_000);
 
   return (
     <Screen>
@@ -82,7 +89,7 @@ export default function Index() {
         </AppText>
       </Section>
 
-      <Section title="05 · Cards">
+      <Section title="Cards">
         <Card>
           <View className="gap-1">
             <AppText variant="label" tone="muted">
@@ -117,6 +124,63 @@ export default function Index() {
           </Chip>
           <Chip disabled>Arsip</Chip>
         </View>
+      </Section>
+
+      <Section title="05 · Inputs">
+        <Input
+          variant="text"
+          label="Cari"
+          placeholder="Cari transaksi…"
+          value=""
+          onChangeText={() => {}}
+          leadingIcon={Search}
+        />
+        <Input
+          variant="amount"
+          label="Jumlah"
+          value={amount}
+          onValueChange={setAmount}
+          hint="Dalam Rupiah"
+        />
+        <Input
+          variant="text"
+          label="Nama transaksi"
+          value="Belanja Bulanan"
+          onChangeText={() => {}}
+          hint="Contoh: Belanja Bulanan"
+        />
+        <View className="gap-1.5">
+          <AppText variant="label">Kategori</AppText>
+          <Pressable className="flex-row items-center justify-between rounded-xl border border-danger bg-surface-elevated px-4 py-3 dark:border-danger-dark dark:bg-surface-elevated-dark">
+            <AppText tone="muted">Pilih Kategori</AppText>
+            <ChevronDown color={colors.muted} size={18} strokeWidth={2.2} />
+          </Pressable>
+          <AppText variant="caption" tone="warning">
+            Kategori wajib dipilih
+          </AppText>
+        </View>
+      </Section>
+
+      <Section title="12 · Segmented">
+        <SegmentedControl
+          options={[
+            { value: "pemasukan", label: "Pemasukan" },
+            { value: "pengeluaran", label: "Pengeluaran" },
+            { value: "alokasi", label: "Alokasi Bebas" },
+          ]}
+          value={segment}
+          onChange={setSegment}
+        />
+      </Section>
+
+      <Section title="13 · Stepper">
+        <Stepper
+          value={stepperValue}
+          step={5_000_000}
+          min={0}
+          max={100_000_000}
+          onChange={setStepperValue}
+        />
       </Section>
 
       <Section title="04 · Buttons">
