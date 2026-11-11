@@ -18,6 +18,9 @@ npx expo install <package>  # ALWAYS use instead of npm install: resolves SDK-co
 npx expo start              # dev server (press i for the iOS simulator)
 npx expo lint               # lint
 npx tsc --noEmit            # type check
+npm run check:design        # design token guard (R1–R5)
+npm test                    # node --test
+npm run verify              # check:design + test + tsc
 npx convex dev              # run the Convex development server and sync schema
 npx eas-cli@latest <cmd>    # EAS builds, submits, and updates
 ```
@@ -34,8 +37,8 @@ Each tool has one job. Ask before moving a responsibility to a different tool.
 
 ## Permission Boundaries
 
-- **READ:** `app/**`, `components/**`, `convex/**`, `hooks/**`, `utils/**`, `assets/**`, `__tests__/**`
-- **WRITE:** `app/**`, `components/**`, `convex/(queries/mutations)`, `hooks/**`, `utils/**`, `__tests__/**`
+- **READ:** `src/app/**`, `src/components/**`, `src/constants/**`, `convex/**`, `src/hooks/**`, `src/utils/**`, `assets/**`, `__tests__/**`, `DESIGN.md`
+- **WRITE:** `src/app/**`, `src/components/ui/**`, `convex/(queries/mutations)`, `src/hooks/**`, `src/utils/**`, `src/constants/theme.ts`, `__tests__/**`
 - **NEVER TOUCH:** `.env`, `.env.example`, `app.json` (unless explicitly requested), Clerk/Convex credentials.
 - **HUMAN CHECKPOINT:** Any modification to `convex/schema.ts` (database structure) or `package.json` (adding dependencies) REQUIRES explicit user approval before execution.
 
@@ -45,6 +48,16 @@ Each tool has one job. Ask before moving a responsibility to a different tool.
 - **Money Math:** Never use standard floating-point numbers (`float`/`double`) for financial calculations or storing money. Always store and calculate monetary values as **integers** (e.g., in cents/smallest currency unit) to prevent precision loss. Format them only at the UI layer.
 - **Secrets:** Secret keys never reach the app bundle. Never put them behind `EXPO_PUBLIC_`. Keep variable names without values in `.env.example`.
 - **Security:** Convex queries and mutations must always verify the user's identity via the auth context before returning or modifying data.
+
+## Design System (WAJIB)
+
+Aturan UI hidup di [`DESIGN.md`](./DESIGN.md). Ini bukan saran — ini kontrak.
+
+- **Baca `DESIGN.md` sebelum menyentuh UI.** Token, skala tipografi, kontras, dan API komponen sudah ditentukan di sana.
+- **UI baru hanya lewat `src/components/ui`.** Kalau komponennya belum ada, tambahkan di sana (bukan inline di layar), lalu ekspor dari `src/components/ui/index.ts`.
+- **Dilarang:** hex literal (`#rrggbb`), arbitrary color class (`bg-[#…]`, `text-[#…]`), `StyleSheet.create` untuk styling, prop warna mentah di API komponen, dan `font-bold`/`font-semibold`/`font-sans` untuk teks Nunito.
+- **Token baru = ubah tiga tempat:** `@theme` di `global.css`, `src/constants/theme.ts`, dan tabel token di `DESIGN.md`.
+- **Wajib `npm run verify` sebelum menyatakan selesai.** Guard `check:design` menegakkan R1–R5; `npm test` dan `tsc --noEmit` menutup sisanya.
 
 ## Agentic Development Workflow
 

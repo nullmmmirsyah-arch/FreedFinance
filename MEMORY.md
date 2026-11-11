@@ -5,7 +5,8 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 ## Status
 
 - Expo SDK 58 app (RN 0.88.1, React 19.3.0) using Expo Router with the `src/app` root.
-- Styling: NativeWind v5 (RC) wired up. `src/app/index.tsx` is the first screen on `className`; nothing else is migrated yet and there are no design tokens in `global.css`.
+- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` is a living style guide, not a product screen yet.
+- Guardrails: `DESIGN.md` (rules), `AGENTS.md` §Design System (contract), `npm run check:design` (R1–R5).
 
 ## 2026-11-11 — NativeWind v5 setup (wiring only)
 
@@ -34,8 +35,32 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Screen conversion:** `src/app/index.tsx` now uses `className` and shows "Freed Finance" / "App that help you free from headache of finance". Warm palette: `bg-amber-50` cream canvas with `text-amber-900` title (`text-2xl font-bold`) and `text-stone-600` subtitle (`text-center text-base`); dark mode uses `dark:bg-[#33261c]` coffee brown with `dark:text-amber-100` / `dark:text-stone-300`, plus `gap-2 px-6`. Verified live in the browser: dark canvas renders `rgb(51,38,28)` (was `stone-900`/`#1c1917`, which read as plain black — too dark), title `24px/700` warm cream, 8px gap, 24px horizontal padding. The dev machine is in dark mode, so light mode is only verified through the compiled CSS rules, not visually.
 
+## 2026-11-11 — Design system (tokens, components, guardrails)
+
+**Goal:** satu bahasa visual untuk light + calming dark mode, dan penjaga otomatis agar developer/agent berikutnya tidak menambah warna liar.
+
+**Tokens (`@theme` di `global.css`, cermin di `src/constants/theme.ts`):** 18 pasang warna (`background`, `surface`, `surface-elevated`, `border`, `foreground`, `muted`, `primary`, `primary-foreground`, `primary-sage`, `primary-container`, `accent`, `accent-container`, `accent-foreground`, `success`, `success-container`, `warning`, `warning-container`, `danger`) + 5 token font `--font-nunito*`.
+
+**Font:** Nunito via `@expo-google-fonts/nunito`, dimuat di `src/app/_layout.tsx` (5 wajah statis). Token font **bukan** `--font-sans`: `nativewind/theme` menimpa `--font-sans` dengan font sistem di iOS/Android.
+
+**Komponen (`src/components/ui`, 16):** AppText, Screen, Button, IconButton, Card, Badge, Chip, Input, SegmentedControl, Stepper, ProgressBar, StatusBanner, SettingsRow, TransactionItem, FreeSpendingCard, BottomNavBar — semuanya diekspor dari `src/components/ui/index.ts`.
+
+**Keputusan visual yang mengikat:**
+- Tiga nilai light digelapkan demi kontras AA: `muted` `#5B6B82`, `primary`/`success` `#48714F`, `warning`/`danger` `#AD5238`. Coral lembut tetap ada di `warning-container` `#FFF6E0`.
+- Dark mode: primary = mint `#6EE7B7` dengan teks gelap `#0F172A` (11.7:1). Sage `#529E72` hanya aksen/non-teks (2.93:1 dengan teks putih → dilarang).
+- `border` light `#E2E8F0`, `accent-container` dark `#332815` (sesuai dokumen).
+- Nominal uang = integer sen; `src/utils/currency.ts` menolak float.
+
+**Guardrails:**
+- `DESIGN.md` — token, skala, kontras, API komponen, 5 larangan, prosedur token baru.
+- `AGENTS.md` §Design System (WAJIB) + path Permission Boundaries dikoreksi ke `src/**`.
+- `scripts/check-design.mjs` — R1 hex `theme.ts` ⊆ `@theme`, R2 token wajib ada, R3 hex literal, R4 arbitrary color class, R5 `StyleSheet.create`. Dijalankan lewat `npm run check:design`.
+- `npm run verify` = guard + `node --test __tests__` + `tsc --noEmit`.
+
+**Status halaman:** `src/app/index.tsx` adalah **living style guide sementara** (semua komponen, data statis). Ganti dengan layar produk saat fitur pertama dibangun; jangan hapus komponennya.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
-- Define FreedFinance tokens in `@theme` inside `global.css` when the design system lands.
+- Build product screens on top of `src/components/ui`; keep `src/app/index.tsx` as the style guide until then.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.
