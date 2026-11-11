@@ -16,7 +16,10 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
 import { Screen } from "@/components/ui/Screen";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -79,6 +82,43 @@ export default function Index() {
         </AppText>
       </Section>
 
+      <Section title="05 · Cards">
+        <Card>
+          <View className="gap-1">
+            <AppText variant="label" tone="muted">
+              Uang Bebas Pakai
+            </AppText>
+            <AppText variant="heading" tabular>
+              {formatIDR(435_000_000)}
+            </AppText>
+            <AppText variant="caption" tone="muted">
+              Sisa aman untuk dipakai bulan ini.
+            </AppText>
+          </View>
+        </Card>
+        <Card variant="highlight">
+          <View className="gap-1">
+            <AppText variant="title">Kewajiban sudah aman</AppText>
+            <AppText variant="body" tone="muted">
+              Tabungan dan tagihan rutin sudah dipisahkan sebelum kamu belanja.
+            </AppText>
+          </View>
+        </Card>
+      </Section>
+
+      <Section title="06 · Filter chips">
+        <View className="flex-row flex-wrap gap-2">
+          <Chip selected>Semua</Chip>
+          <Chip>Minggu Ini</Chip>
+          <Chip>Bulan Ini</Chip>
+          <Chip>Keluarga</Chip>
+          <Chip tone="subtle" selected>
+            Uang Bebas Pakai
+          </Chip>
+          <Chip disabled>Arsip</Chip>
+        </View>
+      </Section>
+
       <Section title="04 · Buttons">
         <View className="flex-row flex-wrap items-center gap-3">
           <Button>Tambah Transaksi</Button>
@@ -123,6 +163,16 @@ export default function Index() {
               <Icon color={colors.foreground} size={22} strokeWidth={2} />
             </View>
           ))}
+        </View>
+      </Section>
+
+      <Section title="15 · Badges">
+        <View className="flex-row flex-wrap gap-2">
+          <Badge>Aman</Badge>
+          <Badge tone="accent">Keluarga</Badge>
+          <Badge tone="neutral">Rutin Bulanan</Badge>
+          <Badge tone="danger">Darurat</Badge>
+          <Badge tone="outline">Tabungan Masa Depan</Badge>
         </View>
       </Section>
     </Screen>
