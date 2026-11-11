@@ -50,7 +50,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "check:design": "node scripts/check-design.mjs"
+    "check:design": "node scripts/check-design.mjs",
+    "test": "node --test __tests__/currency.test.ts __tests__/check-design.test.mjs",
+    "verify": "npm run check:design && npm test && npx tsc --noEmit"
   },
   "private": true
 }
