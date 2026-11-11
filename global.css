@@ -3,3 +3,48 @@
 @import "tailwindcss/utilities.css";
 
 @import "nativewind/theme";
+
+@theme {
+  --color-background: #ffffff;
+  --color-background-dark: #0f172a;
+  --color-surface: #f4f6f5;
+  --color-surface-dark: #1e293b;
+  --color-surface-elevated: #ffffff;
+  --color-surface-elevated-dark: #283548;
+  --color-border: #e2e8f0;
+  --color-border-dark: #334155;
+  --color-foreground: #1e293b;
+  --color-foreground-dark: #f8fafc;
+  --color-muted: #5b6b82;
+  --color-muted-dark: #94a3b8;
+  --color-primary: #48714f;
+  --color-primary-dark: #6ee7b7;
+  --color-primary-sage: #48714f;
+  --color-primary-sage-dark: #529e72;
+  --color-primary-foreground: #ffffff;
+  --color-primary-foreground-dark: #0f172a;
+  --color-primary-container: #ebf4ee;
+  --color-primary-container-dark: #193325;
+  --color-accent: #fff6e0;
+  --color-accent-dark: #fde68a;
+  --color-accent-container: #fffbf0;
+  --color-accent-container-dark: #332815;
+  --color-accent-foreground: #8a6d3b;
+  --color-accent-foreground-dark: #fde68a;
+  --color-success: #48714f;
+  --color-success-dark: #86efac;
+  --color-success-container: #ebf4ee;
+  --color-success-container-dark: #193325;
+  --color-warning: #ad5238;
+  --color-warning-dark: #fb923c;
+  --color-warning-container: #fff6e0;
+  --color-warning-container-dark: #3a2312;
+  --color-danger: #ad5238;
+  --color-danger-dark: #fb923c;
+
+  --font-nunito: "Nunito_400Regular";
+  --font-nunito-medium: "Nunito_500Medium";
+  --font-nunito-semibold: "Nunito_600SemiBold";
+  --font-nunito-bold: "Nunito_700Bold";
+  --font-nunito-extrabold: "Nunito_800ExtraBold";
+}
