@@ -3,6 +3,7 @@ import {
   Bookmark,
   ChevronDown,
   House,
+  Landmark,
   Receipt,
   Search,
   Settings,
@@ -23,8 +24,11 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SettingsRow } from "@/components/ui/SettingsRow";
+import { StatusBanner } from "@/components/ui/StatusBanner";
 import { Stepper } from "@/components/ui/Stepper";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDR } from "@/utils/currency";
@@ -215,6 +219,45 @@ export default function Index() {
             size="sm"
           />
         </View>
+      </Section>
+
+      <Section title="08 · Progress">
+        <ProgressBar value={68} />
+        <View className="flex-row justify-between">
+          <AppText variant="label" tone="success">
+            68% Aman
+          </AppText>
+          <AppText variant="label" tone="muted">
+            Target 100%
+          </AppText>
+        </View>
+        <ProgressBar value={35} tone="warning" />
+      </Section>
+
+      <Section title="09 · Settings">
+        <SettingsRow
+          title="Akun Keluarga"
+          subtitle="Budi & Sarah"
+          leadingIcon={Users}
+        />
+        <SettingsRow
+          title="Sinkronisasi Rekening Bank"
+          subtitle="Terhubung 2 rekening"
+          leadingIcon={Landmark}
+        />
+      </Section>
+
+      <Section title="10 · Bottom navigation">
+        <AppText tone="muted">lihat Task 10</AppText>
+      </Section>
+
+      <Section title="14 · Banners">
+        <StatusBanner tone="success">
+          Alokasi Uang Bebas Pakai berhasil diperbarui
+        </StatusBanner>
+        <StatusBanner tone="warning">
+          Perlu penyesuaian anggaran belanja
+        </StatusBanner>
       </Section>
 
       <Section title="11 · Iconography">
