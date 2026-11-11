@@ -36,6 +36,7 @@ import { SettingsRow } from "@/components/ui/SettingsRow";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { Stepper } from "@/components/ui/Stepper";
 import { TransactionItem } from "@/components/ui/TransactionItem";
+import { colors } from "@/constants/theme";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDR } from "@/utils/currency";
 
@@ -60,7 +61,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function Index() {
-  const colors = useThemeColors();
+  const palette = useThemeColors();
+  const [search, setSearch] = useState("");
+  const [name, setName] = useState("Belanja Bulanan");
   const [amount, setAmount] = useState(15_000_000);
   const [segment, setSegment] = useState("pengeluaran");
   const [stepperValue, setStepperValue] = useState(15_000_000);
@@ -75,6 +78,29 @@ export default function Index() {
           Bebas Pakai.
         </AppText>
       </View>
+
+      <Section title="02 · Color swatches">
+        {Object.entries(colors).map(([tokenName, pair]) => (
+          <View key={tokenName} className="flex-row items-center gap-3">
+            <View
+              className="h-10 flex-1 rounded-lg border border-border dark:border-border-dark"
+              style={{ backgroundColor: pair.light }}
+            />
+            <View
+              className="h-10 flex-1 rounded-lg border border-border dark:border-border-dark"
+              style={{ backgroundColor: pair.dark }}
+            />
+            <View className="flex-1">
+              <AppText variant="caption" tone="muted">
+                {tokenName}
+              </AppText>
+              <AppText variant="caption" tabular>
+                {pair.light} / {pair.dark}
+              </AppText>
+            </View>
+          </View>
+        ))}
+      </Section>
 
       <Section title="03 · Typography">
         <AppText variant="display">Find your calm</AppText>
@@ -163,8 +189,8 @@ export default function Index() {
           variant="text"
           label="Cari"
           placeholder="Cari transaksi…"
-          value=""
-          onChangeText={() => {}}
+          value={search}
+          onChangeText={setSearch}
           leadingIcon={Search}
         />
         <Input
@@ -177,15 +203,15 @@ export default function Index() {
         <Input
           variant="text"
           label="Nama transaksi"
-          value="Belanja Bulanan"
-          onChangeText={() => {}}
+          value={name}
+          onChangeText={setName}
           hint="Contoh: Belanja Bulanan"
         />
         <View className="gap-1.5">
           <AppText variant="label">Kategori</AppText>
           <Pressable className="flex-row items-center justify-between rounded-xl border border-danger bg-surface-elevated px-4 py-3 dark:border-danger-dark dark:bg-surface-elevated-dark">
             <AppText tone="muted">Pilih Kategori</AppText>
-            <ChevronDown color={colors.muted} size={18} strokeWidth={2.2} />
+            <ChevronDown color={palette.muted} size={18} strokeWidth={2.2} />
           </Pressable>
           <AppText variant="caption" tone="warning">
             Kategori wajib dipilih
@@ -278,7 +304,7 @@ export default function Index() {
               key={index}
               className="h-11 w-11 items-center justify-center rounded-full bg-surface dark:bg-surface-dark"
             >
-              <Icon color={colors.foreground} size={22} strokeWidth={2} />
+              <Icon color={palette.foreground} size={22} strokeWidth={2} />
             </View>
           ))}
         </View>

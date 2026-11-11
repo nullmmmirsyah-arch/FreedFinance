@@ -94,7 +94,12 @@ Komponen nominal (`FreeSpendingCard`, `TransactionItem`, `Input variant="amount"
   baru.
 - Light: `shadow-sm` hanya untuk permukaan `surface-elevated`.
 - Dark: **tanpa** `shadow-*`. Kedalaman dibangun dari border
-  (`border-border-dark`) dan highlight `border-primary-sage/30`.
+  (`border-border-dark`) dan highlight `border-primary-sage/30
+  dark:border-primary-sage-dark/30`.
+- Border glow `/30` (kartu highlight, banner status) bersifat **dekoratif**:
+  bukan satu-satunya penanda komponen, jadi dikecualikan dari aturan 3:1.
+  Border yang membawa informasi (pemisah, outline input) wajib memakai token
+  `border-border` dan memenuhi 3:1.
 
 ## 5. Ikonografi
 
@@ -118,7 +123,8 @@ Komponen nominal (`FreeSpendingCard`, `TransactionItem`, `Input variant="amount"
 | dark: `#94A3B8` di `#0F172A` | 6.84:1 | AA |
 
 Aturan: teks ≥ 4.5:1, elemen UI (ikon/border) ≥ 3:1. `primary-sage` tidak boleh
-menjadi latar teks — hanya aksen/non-teks.
+menjadi latar teks — hanya aksen/non-teks. Pengecualian: border glow `/30`
+(card highlight, banner status) dekoratif — lihat §4.
 
 ## 7. Komponen
 
@@ -174,8 +180,9 @@ Token bukan "tambahan lokal". Ubah **tiga tempat sekaligus**:
    `--color-nama`). Urutan hex harus `light` lalu `dark`.
 3. `DESIGN.md` tabel §2 — nilai dan alasan pemakaian.
 
-Lalu jalankan `npm run check:design`. Guard akan gagal kalau ada hex di
-`theme.ts` yang tidak ada di `@theme` (R1) atau token yang hilang (R2).
+Lalu jalankan `npm run check:design`. Guard akan gagal kalau nilai light/dark
+sebuah token di `theme.ts` berbeda dari `@theme` (R1) — termasuk kalau light dan
+dark tertukar — atau kalau token hanya ada di salah satu tempat (R2, dua arah).
 
 Untuk font, tambahkan `--font-nunito-*` di `@theme` **dan** pastikan wajahnya
 dimuat di `src/app/_layout.tsx`.

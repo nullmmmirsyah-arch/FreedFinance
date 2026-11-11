@@ -54,7 +54,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 **Guardrails:**
 - `DESIGN.md` — token, skala, kontras, API komponen, 5 larangan, prosedur token baru.
 - `AGENTS.md` §Design System (WAJIB) + path Permission Boundaries dikoreksi ke `src/**`.
-- `scripts/check-design.mjs` — R1 hex `theme.ts` ⊆ `@theme`, R2 token wajib ada, R3 hex literal, R4 arbitrary color class, R5 `StyleSheet.create`. Dijalankan lewat `npm run check:design`.
+- `scripts/check-design.mjs` — R1 nilai light/dark tiap token di `theme.ts` harus sama persis dengan `@theme` (deteksi drift + light/dark tertukar), R2 token wajib ada di dua tempat (dua arah), R3 hex literal, R4 arbitrary color class, R5 `StyleSheet.create`. Dijalankan lewat `npm run check:design`; R1/R2 punya fixture test lewat `checkProject`.
 - `npm run verify` = guard + `node --test __tests__` + `tsc --noEmit`.
 
 **Status halaman:** `src/app/index.tsx` adalah **living style guide sementara** (semua komponen, data statis, urut seksi 03–15). Ganti dengan layar produk saat fitur pertama dibangun; jangan hapus komponennya.

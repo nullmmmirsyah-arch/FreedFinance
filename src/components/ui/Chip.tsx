@@ -27,7 +27,7 @@ const TONES = {
   },
 } as const;
 
-const CONTAINER_BASE = "rounded-full px-4 py-2 border";
+const CONTAINER_BASE = "max-w-full shrink rounded-full px-4 py-2 border";
 const TEXT_BASE = "font-nunito-semibold text-sm";
 
 export type ChipTone = keyof typeof TONES;
@@ -68,7 +68,9 @@ export function Chip({
       className={containerClasses}
       {...rest}
     >
-      <Text className={textClasses}>{children}</Text>
+      <Text className={textClasses} numberOfLines={1}>
+        {children}
+      </Text>
     </Pressable>
   );
 }

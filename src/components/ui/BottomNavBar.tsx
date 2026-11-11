@@ -45,7 +45,7 @@ export function BottomNavBar({
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             onPress={() => onChange(item.key)}
-            className="items-center gap-1 px-3"
+            className="shrink items-center gap-1 px-3"
           >
             <View
               className={[
@@ -63,7 +63,11 @@ export function BottomNavBar({
                 strokeWidth={2.2}
               />
             </View>
-            <AppText variant="caption" tone={isActive ? "primary" : "muted"}>
+            <AppText
+              variant="caption"
+              tone={isActive ? "primary" : "muted"}
+              numberOfLines={1}
+            >
               {item.label}
             </AppText>
           </Pressable>

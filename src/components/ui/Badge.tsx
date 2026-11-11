@@ -13,7 +13,8 @@ const TONES = {
     "bg-transparent border border-border dark:border-border-dark text-foreground dark:text-foreground-dark",
 } as const;
 
-const BASE = "self-start rounded-full px-3 py-1 font-nunito-semibold text-xs";
+const BASE =
+  "max-w-full self-start rounded-full px-3 py-1 font-nunito-semibold text-xs";
 
 export type BadgeTone = keyof typeof TONES;
 
@@ -26,7 +27,7 @@ export function Badge({ tone = "safe", className, children, ...rest }: BadgeProp
   const classes = [BASE, TONES[tone], className].filter(Boolean).join(" ");
 
   return (
-    <Text className={classes} {...rest}>
+    <Text className={classes} numberOfLines={1} {...rest}>
       {children}
     </Text>
   );

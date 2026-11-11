@@ -9,13 +9,13 @@ import { AppText } from "./AppText";
 const TONES = {
   success: {
     container:
-      "bg-success-container dark:bg-success-container-dark border border-primary-sage/30",
+      "bg-success-container dark:bg-success-container-dark border border-primary-sage/30 dark:border-primary-sage-dark/30",
     tone: "success",
     icon: "success",
   },
   warning: {
     container:
-      "bg-warning-container dark:bg-warning-container-dark border border-warning/30",
+      "bg-warning-container dark:bg-warning-container-dark border border-warning/30 dark:border-warning-dark/30",
     tone: "warning",
     icon: "warning",
   },

@@ -108,11 +108,11 @@ Nilai wajib persis:
   --color-warning-container: #FFF6E0;     --color-warning-container-dark: #3A2312;
   --color-danger: #AD5238;                --color-danger-dark: #FB923C;
 
-  --font-sans: "Nunito_400Regular";
-  --font-sans-medium: "Nunito_500Medium";
-  --font-sans-semibold: "Nunito_600SemiBold";
-  --font-sans-bold: "Nunito_700Bold";
-  --font-sans-extrabold: "Nunito_800ExtraBold";
+  --font-nunito: "Nunito_400Regular";
+  --font-nunito-medium: "Nunito_500Medium";
+  --font-nunito-semibold: "Nunito_600SemiBold";
+  --font-nunito-bold: "Nunito_700Bold";
+  --font-nunito-extrabold: "Nunito_800ExtraBold";
 }
 ```
 
@@ -432,14 +432,14 @@ accent:  'bg-accent dark:bg-accent-container-dark text-accent-foreground dark:te
 neutral: 'bg-surface dark:bg-surface-elevated-dark text-muted dark:text-muted-dark border border-border dark:border-border-dark'
 danger:  'bg-danger dark:bg-warning-container-dark text-white dark:text-warning-dark'
 outline: 'bg-transparent border border-border dark:border-border-dark text-foreground dark:text-foreground-dark'
-base: 'self-start rounded-full px-3 py-1 font-sans-semibold text-xs'
+base: 'self-start rounded-full px-3 py-1 font-nunito-semibold text-xs'
 ```
 Gunakan `Text` biasa (bukan `AppText`) agar ukuran 12px tetap; tidak ada warna literal.
 
 - [ ] **Step 3: Implementasi `Chip.tsx`**
 
 ```
-base: 'rounded-full px-4 py-2 border font-sans-semibold text-sm'
+base: 'rounded-full px-4 py-2 border font-nunito-semibold text-sm'
 solid + selected: 'bg-primary dark:bg-primary-dark border-primary dark:border-primary-dark text-primary-foreground dark:text-primary-foreground-dark'
 solid + unselected: 'bg-transparent border-border dark:border-border-dark text-foreground dark:text-foreground-dark'
 subtle + selected: 'bg-primary-container dark:bg-primary-container-dark border-transparent text-primary dark:text-primary-dark'

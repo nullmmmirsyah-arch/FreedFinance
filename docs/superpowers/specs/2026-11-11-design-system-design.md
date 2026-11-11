@@ -118,7 +118,7 @@ Nunito, 5 wajah (static faces dari `@expo-google-fonts/nunito`):
 
 **Kenapa bukan `font-sans`:** `nativewind/theme` mendefinisikan `:root { @media ios { --font-sans: System } @media android { --font-sans: SystemAndroid } }` di luar layer, sehingga menimpa `--font-sans` kita di native. Token `--font-nunito*` tidak tersentuh override itu. Ditemukan saat Task 2 (lihat ledger).
 
-**Penting (native):** `font-bold` (utility weight) tidak memilih wajah static dengan andal di React Native. Karena itu font wajah dipilih lewat `font-sans-bold`, dst. Guard tidak mencegah `font-bold`, tapi dokumen + komponen yang menegakkan.
+**Penting (native):** `font-bold` (utility weight) tidak memilih wajah static dengan andal di React Native. Karena itu font wajah dipilih lewat `font-nunito-bold`, dst. Guard tidak mencegah `font-bold`, tapi dokumen + komponen yang menegakkan.
 
 Skala text (`AppText variant`):
 
@@ -272,7 +272,7 @@ Perlu dicek saat membaca:
 | Type | `npx tsc --noEmit` | bersih |
 | Guardrail | `npm run check:design` | 0 pelanggaran; uji-negatif: sisipkan `#ff0000` → harus gagal |
 | Look & feel | halaman sementara `src/app/index.tsx` di dev server + screenshot browser (dark), halaman peninjau/CSS (light) | semua komponen tampil sesuai mockup |
-| Token terkompilasi | `npx expo export --platform web` | CSS memuat `--color-*` & `--font-sans*` |
+| Token terkompilasi | `npx expo export --platform web` | CSS memuat `--color-*` & `--font-nunito*` |
 | Visual dark | dev server + browser tool screenshot | sesuai mockup |
 | Visual light | halaman HTML peninjau (cermin token) + inspeksi CSS; emulasi media browser bila tool mendukung | sesuai mockup |
 | Anti-asumsi | bandingkan layar referensi dengan dua mockup | tidak ada warna/bentuk di luar token |

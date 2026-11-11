@@ -66,51 +66,79 @@ function sourceFiles(dir) {
 
 export function checkProject(root) {
   const violations = [];
-  const css = readFileSync(join(root, "global.css"), "utf8");
+  const cssPath = join(root, "global.css");
+  const css = readFileSync(cssPath, "utf8");
+  const cssFile = relative(root, cssPath);
   const themeBlock = css.match(/@theme\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-  const cssHexes = new Set(
-    [...themeBlock.matchAll(/#[0-9a-fA-F]{6}/g)].map((match) =>
-      match[0].toLowerCase(),
-    ),
-  );
+  const cssTokens = new Map();
+
+  for (const match of themeBlock.matchAll(
+    /--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g,
+  )) {
+    const [, name, hex] = match;
+    const isDark = name.endsWith("-dark");
+    const base = isDark ? name.slice(0, -"-dark".length) : name;
+    const entry = cssTokens.get(base) ?? {};
+    entry[isDark ? "dark" : "light"] = hex.toLowerCase();
+    entry.line = lineNumberAt(css, match.index ?? 0);
+    cssTokens.set(base, entry);
+  }
 
   const themePath = join(root, "src", "constants", "theme.ts");
   const themeSource = readFileSync(themePath, "utf8");
+  const themeFile = relative(root, themePath);
   const entryPattern =
-    /^ {2}(\w+):\s*\{\s*light:\s*'(#[0-9A-Fa-f]{6})',\s*dark:\s*'(#[0-9A-Fa-f]{6})'\s*\},?$/gm;
+    /^ {2}(\w+):\s*\{\s*light:\s*["'](#[0-9A-Fa-f]{6})["'],\s*dark:\s*["'](#[0-9A-Fa-f]{6})["']\s*\},?$/gm;
+  const themeTokens = new Set();
 
   for (const match of themeSource.matchAll(entryPattern)) {
-    const [full, key, light, dark] = match;
+    const [, key, light, dark] = match;
     const kebab = kebabCase(key);
+    themeTokens.add(kebab);
     const line = lineNumberAt(themeSource, match.index ?? 0);
-    const themeFile = relative(root, themePath);
+    const cssEntry = cssTokens.get(kebab);
 
-    for (const [suffix, label] of [
-      ["", "light"],
-      ["-dark", "dark"],
+    if (!cssEntry) {
+      violations.push({
+        file: themeFile,
+        rule: "R2",
+        line,
+        message: `Token "${kebab}" is not defined in global.css @theme.`,
+      });
+      continue;
+    }
+
+    for (const [mode, value] of [
+      ["light", light],
+      ["dark", dark],
     ]) {
-      if (!themeBlock.includes(`--color-${kebab}${suffix}:`)) {
+      if (!cssEntry[mode]) {
         violations.push({
           file: themeFile,
           rule: "R2",
           line,
-          message: `Missing --color-${kebab}${suffix} (${label}) in global.css @theme.`,
+          message: `Missing --color-${kebab}${mode === "dark" ? "-dark" : ""} (${mode}) in global.css @theme.`,
         });
-      }
-    }
-
-    for (const hex of [light, dark]) {
-      if (!cssHexes.has(hex.toLowerCase())) {
+      } else if (cssEntry[mode] !== value.toLowerCase()) {
         violations.push({
           file: themeFile,
           rule: "R1",
           line,
-          message: `${hex} is not defined in global.css @theme (token drift).`,
+          message: `${key}.${mode} is ${value} but global.css has ${cssEntry[mode]} (token drift).`,
         });
       }
     }
+  }
 
-    void full;
+  for (const [kebab, entry] of cssTokens) {
+    if (!themeTokens.has(kebab)) {
+      violations.push({
+        file: cssFile,
+        rule: "R2",
+        line: entry.line ?? 1,
+        message: `--color-${kebab} exists in global.css but not in src/constants/theme.ts.`,
+      });
+    }
   }
 
   for (const dir of ["src/app", "src/components"]) {
