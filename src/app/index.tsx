@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Bell,
   Bookmark,
   ChevronDown,
@@ -10,7 +11,9 @@ import {
   Share2,
   ShoppingCart,
   SlidersHorizontal,
+  Target,
   Trash2,
+  UserRound,
   Users,
   Wallet,
 } from "lucide-react-native";
@@ -19,9 +22,11 @@ import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
+import { BottomNavBar } from "@/components/ui/BottomNavBar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { FreeSpendingCard } from "@/components/ui/FreeSpendingCard";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -30,6 +35,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SettingsRow } from "@/components/ui/SettingsRow";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { Stepper } from "@/components/ui/Stepper";
+import { TransactionItem } from "@/components/ui/TransactionItem";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDR } from "@/utils/currency";
 
@@ -58,6 +64,7 @@ export default function Index() {
   const [amount, setAmount] = useState(15_000_000);
   const [segment, setSegment] = useState("pengeluaran");
   const [stepperValue, setStepperValue] = useState(15_000_000);
+  const [activeKey, setActiveKey] = useState("home");
 
   return (
     <Screen>
@@ -221,6 +228,31 @@ export default function Index() {
         </View>
       </Section>
 
+      <Section title="07 · Core cards">
+        <FreeSpendingCard amount={435_000_000} />
+        <View className="gap-2">
+          <TransactionItem
+            title="Belanja Bulanan"
+            date="12 Okt 2023"
+            amount={45_000_000}
+            icon={ShoppingCart}
+          />
+          <TransactionItem
+            title="Uang Saku"
+            date="12 Okt 2023"
+            amount={15_000_000}
+            tone="income"
+            icon={Wallet}
+          />
+          <TransactionItem
+            title="Listrik"
+            date="12 Okt 2023"
+            amount={15_000_000}
+            icon={Receipt}
+          />
+        </View>
+      </Section>
+
       <Section title="08 · Progress">
         <ProgressBar value={68} />
         <View className="flex-row justify-between">
@@ -248,7 +280,17 @@ export default function Index() {
       </Section>
 
       <Section title="10 · Bottom navigation">
-        <AppText tone="muted">lihat Task 10</AppText>
+        <BottomNavBar
+          items={[
+            { key: "home", label: "Home", icon: House },
+            { key: "transactions", label: "Transaksi", icon: ArrowLeftRight },
+            { key: "wallet", label: "Dompet", icon: Wallet },
+            { key: "budget", label: "Budget", icon: Target },
+            { key: "profile", label: "Profil", icon: UserRound },
+          ]}
+          activeKey={activeKey}
+          onChange={setActiveKey}
+        />
       </Section>
 
       <Section title="14 · Banners">
