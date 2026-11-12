@@ -1,6 +1,11 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
+import {
+  Pressable,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDRInput, parseIDRToCents } from "@/utils/currency";
@@ -12,6 +17,10 @@ type SharedProps = Omit<TextInputProps, "value" | "onChangeText"> & {
   hint?: string;
   error?: string;
   leadingIcon?: LucideIcon;
+  trailingIcon?: LucideIcon;
+  trailingLabel?: string;
+  onTrailingPress?: () => void;
+  size?: "md" | "lg";
 };
 
 export type TextInputFieldProps = SharedProps & {
@@ -30,12 +39,17 @@ export type InputProps = TextInputFieldProps | AmountInputFieldProps;
 
 const INPUT_CLASSES =
   "flex-1 font-nunito text-base text-foreground dark:text-foreground-dark";
+const INPUT_LARGE_CLASSES =
+  "flex-1 font-nunito-bold text-3xl leading-9 text-foreground dark:text-foreground-dark";
 
 type FieldProps = {
   label?: string;
   hint?: string;
   error?: string;
   leadingIcon?: LucideIcon;
+  trailingIcon?: LucideIcon;
+  trailingLabel?: string;
+  onTrailingPress?: () => void;
   className?: string;
   children: ReactNode;
 };
@@ -45,6 +59,9 @@ function Field({
   hint,
   error,
   leadingIcon: LeadingIcon,
+  trailingIcon: TrailingIcon,
+  trailingLabel,
+  onTrailingPress,
   className,
   children,
 }: FieldProps) {
@@ -69,6 +86,16 @@ function Field({
           <LeadingIcon color={colors.muted} size={18} strokeWidth={2.2} />
         ) : null}
         {children}
+        {TrailingIcon ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={trailingLabel ?? "Aksi input"}
+            className="p-1"
+            onPress={onTrailingPress}
+          >
+            <TrailingIcon color={colors.muted} size={18} strokeWidth={2.2} />
+          </Pressable>
+        ) : null}
       </View>
       {message ? (
         <AppText variant="caption" tone={hasError ? "warning" : "muted"}>
@@ -84,7 +111,11 @@ function TextField({
   hint,
   error,
   leadingIcon,
+  trailingIcon,
+  trailingLabel,
+  onTrailingPress,
   className,
+  size = "md",
   variant: _variant,
   ...rest
 }: TextInputFieldProps) {
@@ -96,10 +127,13 @@ function TextField({
       hint={hint}
       error={error}
       leadingIcon={leadingIcon}
+      trailingIcon={trailingIcon}
+      trailingLabel={trailingLabel}
+      onTrailingPress={onTrailingPress}
       className={className}
     >
       <TextInput
-        className={INPUT_CLASSES}
+        className={size === "lg" ? INPUT_LARGE_CLASSES : INPUT_CLASSES}
         placeholderTextColor={colors.muted}
         {...rest}
       />
@@ -112,7 +146,11 @@ function AmountField({
   hint,
   error,
   leadingIcon,
+  trailingIcon,
+  trailingLabel,
+  onTrailingPress,
   className,
+  size = "md",
   variant: _variant,
   value,
   onValueChange,
@@ -126,10 +164,15 @@ function AmountField({
       hint={hint}
       error={error}
       leadingIcon={leadingIcon}
+      trailingIcon={trailingIcon}
+      trailingLabel={trailingLabel}
+      onTrailingPress={onTrailingPress}
       className={className}
     >
       <TextInput
-        className={`${INPUT_CLASSES} tabular-nums`}
+        className={`${
+          size === "lg" ? INPUT_LARGE_CLASSES : INPUT_CLASSES
+        } tabular-nums`}
         keyboardType="number-pad"
         value={formatIDRInput(value)}
         onChangeText={(text) => onValueChange(parseIDRToCents(text))}

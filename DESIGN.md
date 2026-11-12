@@ -134,26 +134,29 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 | Komponen | Prop inti | Contoh |
 |---|---|---|
 | `Screen` | `scroll?`, `className?` | `<Screen>…</Screen>` |
+| `AppHeader` | `title`, `onBack?`, `backLabel?` | `<AppHeader title="Kewajiban" onBack={prev} />` |
+| `StepProgress` | `step`, `total`, `tone?` | `<StepProgress step={3} total={6} />` |
 | `AppText` | `variant`, `tone`, `tabular` | `<AppText variant="heading" tabular>` |
 | `Button` | `variant`, `size`, `loading`, `disabled`, `iconLeft`, `iconRight`, `fullWidth` | `<Button iconLeft={Plus}>Tambah</Button>` |
 | `IconButton` | `icon`, `tone`, `size`, `disabled`, `accessibilityLabel` | `<IconButton icon={Search} accessibilityLabel="Cari" />` |
+| `IconTile` | `icon`, `tone`: `sage`/`accent`/`neutral`, `size`: `sm`/`md`/`lg` | `<IconTile icon={Wallet} tone="sage" />` |
 | `Card` | `variant`: `default`/`elevated`/`highlight` | `<Card variant="highlight">…</Card>` |
 | `Badge` | `tone`: `safe`/`accent`/`neutral`/`danger`/`outline` | `<Badge tone="neutral">Rutin</Badge>` |
-| `Chip` | `selected`, `tone`: `solid`/`subtle`, `disabled`, `onPress` | `<Chip selected>Semua</Chip>` |
-| `Input` | `variant`: `text`/`amount`, `label`, `hint`, `error`, `leadingIcon` | `<Input variant="amount" value={cents} onValueChange={setCents} />` |
+| `Chip` | `selected`, `tone`: `solid`/`subtle`, `disabled`, `icon?`, `meta?`, `showCheck?` | `<Chip selected icon={Zap} meta="Rp 300rb">Listrik</Chip>` |
+| `Input` | `variant`: `text`/`amount`, `label`, `hint`, `error`, `leadingIcon`, `trailingIcon`, `size`, `onTrailingPress` | `<Input variant="amount" value={cents} onValueChange={setCents} />` |
 | `SegmentedControl` | `options`, `value`, `onChange` | `<SegmentedControl options={…} value={v} onChange={setV} />` |
 | `Stepper` | `value` (sen), `step`, `min`, `max`, `onChange` | `<Stepper value={v} step={500_000} min={0} max={100_000_000} onChange={setV} />` |
 | `ProgressBar` | `value` (0–100), `tone`: `safe`/`warning` | `<ProgressBar value={68} />` |
-| `StatusBanner` | `tone`: `success`/`warning` | `<StatusBanner tone="warning">…</StatusBanner>` |
+| `StatusBanner` | `tone`: `success`/`warning`/`info`, `title?` | `<StatusBanner tone="warning">…</StatusBanner>` |
 | `SettingsRow` | `title`, `subtitle`, `leadingIcon`, `trailing`, `onPress` | `<SettingsRow title="Akun Keluarga" leadingIcon={Users} />` |
 | `TransactionItem` | `title`, `date`, `amount` (sen), `tone`: `expense`/`income`, `icon` | `<TransactionItem title="Listrik" date="12 Okt 2023" amount={15_000_000} icon={Receipt} />` |
-| `FreeSpendingCard` | `amount` (sen), `status`, `statusLabel` | `<FreeSpendingCard amount={435_000_000} />` |
+| `FreeSpendingCard` | `amount` (sen), `status`, `label?`, `statusLabel?`, `caption?`, `icon?`, `footer?` | `<FreeSpendingCard amount={435_000_000} />` |
 | `BottomNavBar` | `items`, `activeKey`, `onChange` | `<BottomNavBar items={items} activeKey={k} onChange={setK} />` |
 
 **Kontrak uang:** semua nominal adalah **integer sen** (mis. `Rp 4.350.000` =
 `435_000_000`). Format hanya di layer UI lewat `src/utils/currency.ts`
-(`formatIDR`, `parseIDRToCents`, `formatIDRInput`). `ProgressBar.value` adalah
-persen, bukan uang.
+(`formatIDR`, `formatIDRCompact`, `parseIDRToCents`, `formatIDRInput`).
+`ProgressBar.value` adalah persen, bukan uang.
 
 ## 8. Lima larangan
 

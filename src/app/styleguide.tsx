@@ -3,23 +3,29 @@ import {
   Bell,
   Bookmark,
   ChevronDown,
+  Eye,
   House,
   Landmark,
+  Leaf,
   Receipt,
   Search,
   Settings,
   Share2,
+  ShieldCheck,
   ShoppingCart,
   SlidersHorizontal,
+  Sparkles,
   Target,
   Trash2,
   UserRound,
   Users,
   Wallet,
+  Zap,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
+import { AppHeader } from "@/components/ui/AppHeader";
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { BottomNavBar } from "@/components/ui/BottomNavBar";
@@ -28,12 +34,14 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { FreeSpendingCard } from "@/components/ui/FreeSpendingCard";
 import { IconButton } from "@/components/ui/IconButton";
+import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/Input";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SettingsRow } from "@/components/ui/SettingsRow";
 import { StatusBanner } from "@/components/ui/StatusBanner";
+import { StepProgress } from "@/components/ui/StepProgress";
 import { Stepper } from "@/components/ui/Stepper";
 import { TransactionItem } from "@/components/ui/TransactionItem";
 import { colors } from "@/constants/theme";
@@ -207,6 +215,23 @@ export default function Index() {
           onChangeText={setName}
           hint="Contoh: Belanja Bulanan"
         />
+        <Input
+          variant="text"
+          label="Password"
+          value={name}
+          onChangeText={setName}
+          leadingIcon={ShieldCheck}
+          trailingIcon={Eye}
+          trailingLabel="Tampilkan sandi"
+          onTrailingPress={() => setName(name)}
+        />
+        <Input
+          variant="amount"
+          label="Nominal besar"
+          size="lg"
+          value={amount}
+          onValueChange={setAmount}
+        />
         <View className="gap-1.5">
           <AppText variant="label">Kategori</AppText>
           <Pressable className="flex-row items-center justify-between rounded-xl border border-danger bg-surface-elevated px-4 py-3 dark:border-danger-dark dark:bg-surface-elevated-dark">
@@ -229,11 +254,23 @@ export default function Index() {
             Uang Bebas Pakai
           </Chip>
           <Chip disabled>Arsip</Chip>
+          <Chip tone="subtle" icon={Zap} meta="Rp 300rb" selected showCheck>
+            Listrik
+          </Chip>
+          <Chip tone="subtle" icon={Leaf} meta="Rp 150rb">
+            Air
+          </Chip>
         </View>
       </Section>
 
       <Section title="07 · Core cards">
-        <FreeSpendingCard amount={435_000_000} />
+        <FreeSpendingCard
+          amount={435_000_000}
+          label="Uang Bebas Sementara"
+          statusLabel="Aman"
+          icon={Sparkles}
+          caption="Sisa aman untuk dipakai bulan ini."
+        />
         <View className="gap-2">
           <TransactionItem
             title="Belanja Bulanan"
@@ -339,6 +376,9 @@ export default function Index() {
         <StatusBanner tone="warning">
           Perlu penyesuaian anggaran belanja
         </StatusBanner>
+        <StatusBanner tone="info" title="Akses Cepat Pengujian">
+          Kredensial mock: test@freedfinance.com / password123
+        </StatusBanner>
       </Section>
 
       <Section title="15 · Badges">
@@ -348,6 +388,22 @@ export default function Index() {
           <Badge tone="neutral">Rutin Bulanan</Badge>
           <Badge tone="danger">Darurat</Badge>
           <Badge tone="outline">Tabungan Masa Depan</Badge>
+        </View>
+      </Section>
+
+      <Section title="16 · Header & step progress">
+        <AppHeader title="Kewajiban" onBack={() => undefined} />
+        <StepProgress step={3} total={6} />
+        <StepProgress step={6} total={6} />
+      </Section>
+
+      <Section title="17 · Icon tiles">
+        <View className="flex-row flex-wrap items-center gap-3">
+          <IconTile icon={Leaf} tone="accent" size="lg" />
+          <IconTile icon={Wallet} tone="sage" />
+          <IconTile icon={Zap} tone="sage" size="sm" />
+          <IconTile icon={Sparkles} tone="accent" size="sm" />
+          <IconTile icon={ShieldCheck} tone="neutral" size="sm" />
         </View>
       </Section>
     </Screen>
