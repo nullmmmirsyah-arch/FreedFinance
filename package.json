@@ -51,7 +51,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "check:design": "node scripts/check-design.mjs",
-    "test": "node --test __tests__/currency.test.ts __tests__/onboarding-math.test.ts __tests__/mock-store.test.ts __tests__/check-design.test.mjs __tests__/dark-mode.test.mjs",
+    "test": "node --test __tests__/currency.test.ts __tests__/onboarding-math.test.ts __tests__/mock-auth.test.ts __tests__/mock-store.test.ts __tests__/check-design.test.mjs __tests__/dark-mode.test.mjs",
     "verify": "npm run check:design && npm test && npx tsc --noEmit"
   },
   "private": true
