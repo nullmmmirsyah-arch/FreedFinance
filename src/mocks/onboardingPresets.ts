@@ -1,4 +1,4 @@
-import type { ObligationPreset } from "./types";
+import type { ObligationPreset } from "./types.ts";
 
 export const OBLIGATION_PRESETS: ObligationPreset[] = [
   { id: "listrik", label: "Listrik", amountCents: 30_000_000 },

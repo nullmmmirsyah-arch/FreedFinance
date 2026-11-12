@@ -13,6 +13,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { MockAuthProvider } from "@/mocks/MockAuthProvider";
+import { MockConvexProvider } from "@/mocks/MockConvexProvider";
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -35,9 +38,11 @@ export default function RootLayout() {
   }
 
   return (
-    <>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
-    </>
+    <MockConvexProvider>
+      <MockAuthProvider>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </MockAuthProvider>
+    </MockConvexProvider>
   );
 }

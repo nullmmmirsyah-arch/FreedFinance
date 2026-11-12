@@ -1,4 +1,4 @@
-import type { Cents, Obligation, OnboardingDraft } from "./types";
+import type { Cents, Obligation, OnboardingDraft } from "./types.ts";
 
 function assertCents(cents: number): void {
   if (!Number.isInteger(cents)) {
