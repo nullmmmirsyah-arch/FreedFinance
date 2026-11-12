@@ -5,7 +5,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 ## Status
 
 - Expo SDK 58 app (RN 0.88.1, React 19.3.0) using Expo Router with the `src/app` root.
-- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` is a living style guide, not a product screen yet.
+- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` adalah gate mock auth/onboarding; living style guide ada di `src/app/styleguide.tsx`.
 - Guardrails: `DESIGN.md` (rules), `AGENTS.md` §Design System (contract), `npm run check:design` (R1–R5).
 
 ## 2026-11-11 — NativeWind v5 setup (wiring only)
@@ -65,8 +65,33 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 - Dark mode dicek via computed style di dev server (mesin dalam dark mode): kanvas `rgb(15,23,42)` = `#0F172A`, kartu `rgb(30,41,59)` = `#1E293B`, input `rgb(40,53,72)` = `#283548`, tombol primary `rgb(110,231,183)` = `#6EE7B7` dengan teks `rgb(15,23,42)` = `#0F172A`, badge aman `rgb(25,51,37)` + teks `rgb(134,239,172)`, banner warning `rgb(58,35,18)` + teks `rgb(251,146,60)`.
 - **Keterbatasan:** screenshot browser tool gagal karena jendela desktop tidak terlihat (`Screenshot needs a visible tab`); user memilih melewati screenshot. Light mode diverifikasi lewat token di CSS hasil export + pasangan kelas `dark:` di komponen, **belum** lewat mata. Kalau ingin cek visual: `npx expo start`, buka `src/app/index.tsx`, lalu ganti tema sistem ke light.
 
+## 2026-11-12 — Mock auth + onboarding (MDD)
+
+**Goal:** alur login + onboarding 6 langkah yang bisa diklik end-to-end sebelum Clerk/Convex terpasang, tanpa mencampur state mock ke logika produksi.
+
+**File baru:**
+- `src/mocks/types.ts` — `Cents`, `Obligation`, `OnboardingDraft`, `Account`, `MockState` (semua nominal integer sen).
+- `src/mocks/onboardingMath.ts` — `calculateFreeSpending` = pemasukan − Σkewajiban − tabungan; melempar `RangeError` untuk float.
+- `src/mocks/onboardingPresets.ts` — 8 preset kewajiban bulanan (Rp 150.000–1.500.000).
+- `src/mocks/MockConvexStore.ts` — store React-free dengan `subscribe`/`getSnapshot` + aksi; `completeOnboarding` idempoten dan menolak Uang Bebas negatif.
+- `src/mocks/MockConvexProvider.tsx` — binding `useSyncExternalStore`; `useMockState` / `useMockActions`.
+- `src/mocks/MockAuthProvider.tsx` + `mockAuth.ts` — kredensial `test@freedfinance.com` / `password123`, email case-insensitive; `signOut` hanya sesi, `resetAuth` sesi + onboarding.
+- `src/mocks/README.md` — peta swap ke Clerk/Convex.
+- `__tests__/onboarding-math.test.ts`, `__tests__/mock-auth.test.ts`, `__tests__/mock-store.test.ts`.
+
+**Route:**
+- `src/app/index.tsx` — gate: belum login → `/login`; belum punya Account → `/onboarding`; selain itu `/home`.
+- `src/app/login.tsx` — form email/password + Reset Auth (dev).
+- `src/app/onboarding.tsx` — 6 langkah, Uang Bebas real-time di header, preset chips, Stepper tabungan, tombol Kembali, selebrasi + Reset Onboarding.
+- `src/app/home.tsx` — placeholder Account + kewajiban + Keluar / Reset Onboarding / Reset Auth.
+- `src/app/styleguide.tsx` — isi living style guide lama, dipindah apa adanya; tidak ditautkan dari navigasi produk.
+
+**Keputusan:** kewajiban & tabungan bulanan; Uang Bebas negatif memblokir langkah berikutnya (bukan di-clamp); nama akun kosong → "Akun Utama"; `package.json` `scripts.test` diperluas eksplisit (tanpa dependency baru).
+
+**Verifikasi (2026-11-12):** `npm run verify` → guard bersih, 47/47 test PASS, `tsc --noEmit` bersih. `expo export --platform web` sukses (semua route ter-bundle, import `.ts` resolve). Uji klik manual belum dilakukan lewat browser tool (tidak tersedia di sesi ini); jalankan `npx expo start` untuk menelusuri login → onboarding → home.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
-- Build product screens on top of `src/components/ui`; keep `src/app/index.tsx` as the style guide until then.
+- Ganti `src/mocks/**` dengan Clerk + Convex memakai peta di `src/mocks/README.md`.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.

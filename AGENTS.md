@@ -37,8 +37,8 @@ Each tool has one job. Ask before moving a responsibility to a different tool.
 
 ## Permission Boundaries
 
-- **READ:** `src/app/**`, `src/components/**`, `src/constants/**`, `convex/**`, `src/hooks/**`, `src/utils/**`, `assets/**`, `__tests__/**`, `DESIGN.md`
-- **WRITE:** `src/app/**`, `src/components/ui/**`, `convex/(queries/mutations)`, `src/hooks/**`, `src/utils/**`, `src/constants/theme.ts`, `global.css`, `DESIGN.md`, `__tests__/**`
+- **READ:** `src/app/**`, `src/components/**`, `src/mocks/**`, `src/constants/**`, `convex/**`, `src/hooks/**`, `src/utils/**`, `assets/**`, `__tests__/**`, `DESIGN.md`
+- **WRITE:** `src/app/**`, `src/components/ui/**`, `src/mocks/**`, `convex/(queries/mutations)`, `src/hooks/**`, `src/utils/**`, `src/constants/theme.ts`, `global.css`, `DESIGN.md`, `__tests__/**`
 - **NEVER TOUCH:** `.env`, `.env.example`, `app.json` (unless explicitly requested), Clerk/Convex credentials.
 - **HUMAN CHECKPOINT:** Any modification to `convex/schema.ts` (database structure) or `package.json` (adding dependencies) REQUIRES explicit user approval before execution.
 

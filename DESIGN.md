@@ -197,8 +197,10 @@ npm run verify         # ketiganya sekaligus
 ```
 
 Untuk look & feel: jalankan `npx expo start`, buka layar
-`src/app/index.tsx` — itu **living style guide** berisi semua komponen dalam
-light dan dark (ganti tema sistem untuk memeriksa dark).
+`src/app/styleguide.tsx` — itu **living style guide** berisi semua komponen
+dalam light dan dark (ganti tema sistem untuk memeriksa dark). Halaman ini
+sengaja tidak ditautkan dari navigasi produk; `src/app/index.tsx` adalah gate
+auth/onboarding.
 
 ## 11. Catatan teknis (NativeWind v5 / Tailwind 4)
 
