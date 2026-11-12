@@ -309,9 +309,9 @@ test("rejects float income and savings", () => {
 });
 
 test("completeOnboarding creates an account with a trimmed name", () => {
-  store.setIncome(10_000_000);
+  store.setIncome(100_000_000);
   store.toggleObligation(listrik);
-  store.setSavings(1_000_000);
+  store.setSavings(10_000_000);
 
   const account = store.completeOnboarding({
     name: "  Akun Utama  ",

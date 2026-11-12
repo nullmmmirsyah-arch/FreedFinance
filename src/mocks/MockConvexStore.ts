@@ -1,0 +1,130 @@
+import { calculateFreeSpending } from "./onboardingMath.ts";
+import type {
+  Account,
+  Cents,
+  MockState,
+  ObligationPreset,
+} from "./types.ts";
+
+export type MockConvexStore = {
+  getSnapshot(): MockState;
+  subscribe(listener: () => void): () => void;
+  setIncome(cents: Cents): void;
+  toggleObligation(preset: ObligationPreset): void;
+  setSavings(cents: Cents): void;
+  completeOnboarding(input: { name: string; ownerEmail: string }): Account;
+  resetOnboarding(): void;
+};
+
+const DEFAULT_ACCOUNT_NAME = "Akun Utama";
+
+let sequence = 0;
+
+function assertCents(cents: number): void {
+  if (!Number.isInteger(cents)) {
+    throw new RangeError("Money must be an integer number of cents.");
+  }
+}
+
+function initialState(): MockState {
+  return {
+    draft: {
+      incomeCents: 0,
+      obligations: [],
+      savingsCents: 0,
+    },
+    account: null,
+    completedAt: null,
+  };
+}
+
+export function createMockConvexStore(): MockConvexStore {
+  let state = initialState();
+  const listeners = new Set<() => void>();
+
+  function emit(): void {
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  function setState(next: MockState): void {
+    if (next === state) {
+      return;
+    }
+    state = next;
+    emit();
+  }
+
+  return {
+    getSnapshot: () => state,
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    setIncome(cents) {
+      assertCents(cents);
+      setState({
+        ...state,
+        draft: { ...state.draft, incomeCents: cents },
+      });
+    },
+
+    toggleObligation(preset) {
+      assertCents(preset.amountCents);
+      const isSelected = state.draft.obligations.some(
+        (obligation) => obligation.id === preset.id,
+      );
+      const obligations = isSelected
+        ? state.draft.obligations.filter(
+            (obligation) => obligation.id !== preset.id,
+          )
+        : [...state.draft.obligations, preset];
+
+      setState({
+        ...state,
+        draft: { ...state.draft, obligations },
+      });
+    },
+
+    setSavings(cents) {
+      assertCents(cents);
+      setState({
+        ...state,
+        draft: { ...state.draft, savingsCents: cents },
+      });
+    },
+
+    completeOnboarding(input) {
+      if (state.account) {
+        return state.account;
+      }
+
+      const freeSpending = calculateFreeSpending(state.draft);
+      if (freeSpending < 0) {
+        throw new RangeError("Uang bebas tidak boleh negatif.");
+      }
+
+      const createdAt = Date.now();
+      const account: Account = {
+        id: `acc_${createdAt}_${++sequence}`,
+        name: input.name.trim() || DEFAULT_ACCOUNT_NAME,
+        ownerEmail: input.ownerEmail.trim(),
+        createdAt,
+      };
+
+      setState({ ...state, account, completedAt: createdAt });
+      return account;
+    },
+
+    resetOnboarding() {
+      setState(initialState());
+    },
+  };
+}
+
+export const mockConvexStore = createMockConvexStore();
