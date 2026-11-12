@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
 import { createMockConvexStore } from "../src/mocks/MockConvexStore.ts";
+import { calculateFreeSpending } from "../src/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
 
 const listrik = OBLIGATION_PRESETS[0];
@@ -121,4 +122,54 @@ test("resetOnboarding clears account and draft", () => {
   assert.equal(state.draft.incomeCents, 0);
   assert.deepEqual(state.draft.obligations, []);
   assert.equal(state.draft.savingsCents, 0);
+});
+
+test("renameObligation trims the label and keeps the amount", () => {
+  store.setIncome(100_000_000);
+  store.toggleObligation(listrik);
+  store.renameObligation(listrik.id, "  Listrik Rumah  ");
+  const [obligation] = store.getSnapshot().draft.obligations;
+  assert.equal(obligation.label, "Listrik Rumah");
+  assert.equal(obligation.amountCents, listrik.amountCents);
+});
+
+test("renameObligation allows an empty label", () => {
+  store.toggleObligation(listrik);
+  store.renameObligation(listrik.id, "   ");
+  assert.equal(store.getSnapshot().draft.obligations[0].label, "");
+});
+
+test("setObligationAmount updates the total and free spending", () => {
+  store.setIncome(50_000_000);
+  store.toggleObligation(listrik);
+  store.setObligationAmount(listrik.id, 0);
+  assert.equal(store.getSnapshot().draft.obligations[0].amountCents, 0);
+  assert.equal(calculateFreeSpending(store.getSnapshot().draft), 50_000_000);
+});
+
+test("setObligationAmount rejects float and negative", () => {
+  store.toggleObligation(listrik);
+  assert.throws(() => store.setObligationAmount(listrik.id, 10.5), RangeError);
+  assert.throws(() => store.setObligationAmount(listrik.id, -1), RangeError);
+});
+
+test("unknown obligation id is a no-op without notifying", () => {
+  let calls = 0;
+  store.subscribe(() => {
+    calls += 1;
+  });
+  store.renameObligation("missing", "X");
+  store.setObligationAmount("missing", 100);
+  assert.equal(calls, 0);
+});
+
+test("re-adding a preset restores its defaults", () => {
+  store.toggleObligation(listrik);
+  store.renameObligation(listrik.id, "Listrik Rumah");
+  store.setObligationAmount(listrik.id, 1_000);
+  store.toggleObligation(listrik);
+  store.toggleObligation(listrik);
+  const [obligation] = store.getSnapshot().draft.obligations;
+  assert.equal(obligation.label, "Listrik");
+  assert.equal(obligation.amountCents, listrik.amountCents);
 });

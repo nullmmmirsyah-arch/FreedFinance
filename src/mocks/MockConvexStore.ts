@@ -12,6 +12,8 @@ export type MockConvexStore = {
   setIncome(cents: Cents): void;
   toggleObligation(preset: ObligationPreset): void;
   setSavings(cents: Cents): void;
+  renameObligation(id: string, label: string): void;
+  setObligationAmount(id: string, cents: Cents): void;
   completeOnboarding(input: { name: string; ownerEmail: string }): Account;
   resetOnboarding(): void;
 };
@@ -96,6 +98,54 @@ export function createMockConvexStore(): MockConvexStore {
       setState({
         ...state,
         draft: { ...state.draft, savingsCents: cents },
+      });
+    },
+
+    renameObligation(id, label) {
+      const exists = state.draft.obligations.some(
+        (obligation) => obligation.id === id,
+      );
+
+      if (!exists) {
+        return;
+      }
+
+      const obligations = state.draft.obligations.map((obligation) =>
+        obligation.id === id
+          ? { ...obligation, label: label.trim() }
+          : obligation,
+      );
+
+      setState({
+        ...state,
+        draft: { ...state.draft, obligations },
+      });
+    },
+
+    setObligationAmount(id, cents) {
+      assertCents(cents);
+
+      if (cents < 0) {
+        throw new RangeError("Nominal kewajiban tidak boleh negatif.");
+      }
+
+      const exists = state.draft.obligations.some(
+        (obligation) => obligation.id === id,
+      );
+
+      if (!exists) {
+        return;
+      }
+
+      const obligations = state.draft.obligations.map((obligation) =>
+        obligation.id === id
+          ? { ...obligation, amountCents: cents }
+          : obligation,
+      );
+
+      setState({
+        ...state,
+        draft: { ...state.draft, obligations },
       });
     },
 

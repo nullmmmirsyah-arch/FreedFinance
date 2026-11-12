@@ -21,6 +21,8 @@ export type MockActions = {
   setIncome(cents: Cents): void;
   toggleObligation(preset: ObligationPreset): void;
   setSavings(cents: Cents): void;
+  renameObligation(id: string, label: string): void;
+  setObligationAmount(id: string, cents: Cents): void;
   completeOnboarding(input: { name: string; ownerEmail: string }): Account;
   resetOnboarding(): void;
 };
@@ -63,6 +65,8 @@ export function useMockActions(): MockActions {
       setIncome: store.setIncome,
       toggleObligation: store.toggleObligation,
       setSavings: store.setSavings,
+      renameObligation: store.renameObligation,
+      setObligationAmount: store.setObligationAmount,
       completeOnboarding: store.completeOnboarding,
       resetOnboarding: store.resetOnboarding,
     }),
