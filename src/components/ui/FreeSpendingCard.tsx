@@ -9,7 +9,7 @@ import { Badge } from "./Badge";
 import { Card } from "./Card";
 import { IconTile } from "./IconTile";
 
-export type FreeSpendingStatus = "safe" | "warning";
+export type FreeSpendingStatus = "safe" | "warning" | "neutral";
 
 export type FreeSpendingCardProps = {
   amount: number;
@@ -40,7 +40,15 @@ export function FreeSpendingCard({
             {icon ? <IconTile icon={icon} tone="sage" size="sm" /> : null}
             <AppText variant="label">{label}</AppText>
           </View>
-          <Badge tone={status === "warning" ? "danger" : "safe"}>
+          <Badge
+            tone={
+              status === "warning"
+                ? "danger"
+                : status === "neutral"
+                  ? "neutral"
+                  : "safe"
+            }
+          >
             {statusLabel}
           </Badge>
         </View>

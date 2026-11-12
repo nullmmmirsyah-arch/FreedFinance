@@ -10,6 +10,7 @@ export * from "./IconButton";
 export * from "./IconTile";
 export * from "./Input";
 export * from "./ProgressBar";
+export * from "./presetIcons";
 export * from "./Screen";
 export * from "./SegmentedControl";
 export * from "./SettingsRow";
