@@ -1,21 +1,41 @@
 import { router } from "expo-router";
-import { X } from "lucide-react-native";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Check,
+  CheckCircle2,
+  Landmark,
+  Leaf,
+  Mail,
+  PiggyBank,
+  ReceiptText,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+  X,
+} from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
 import {
+  AppHeader,
   AppText,
+  Badge,
   Button,
   Card,
   Chip,
   FreeSpendingCard,
   IconButton,
+  IconTile,
   Input,
-  ProgressBar,
+  presetIcon,
   Screen,
   StatusBanner,
+  StepProgress,
   Stepper,
 } from "@/components/ui";
+import { useThemeColors } from "@/hooks/useThemeColors";
 import { useMockAuth } from "@/mocks/MockAuthProvider";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
@@ -23,26 +43,89 @@ import {
   sumObligations,
 } from "@/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "@/mocks/onboardingPresets.ts";
-import { formatIDR } from "@/utils/currency";
+import { formatIDR, formatIDRCompact } from "@/utils/currency";
 
 const TOTAL_STEPS = 6;
 const SAVINGS_STEP = 10_000_000;
 
-type SummaryRowProps = {
+const INCOME_PRESETS = [
+  500_000_000, 1_000_000_000, 1_500_000_000, 2_000_000_000,
+];
+
+const SAVINGS_PRESETS = [
+  50_000_000, 100_000_000, 200_000_000, 300_000_000,
+];
+
+const DOTS = {
+  primary: "bg-primary dark:bg-primary-dark",
+  warning: "bg-warning dark:bg-warning-dark",
+  muted: "bg-muted dark:bg-muted-dark",
+} as const;
+
+type BudgetRowProps = {
   label: string;
   cents: number;
-  tone?: "default" | "warning";
+  dotTone?: keyof typeof DOTS;
+  detail?: string;
+  negative?: boolean;
 };
 
-function SummaryRow({ label, cents, tone = "default" }: SummaryRowProps) {
+function BudgetRow({
+  label,
+  cents,
+  dotTone,
+  detail,
+  negative = false,
+}: BudgetRowProps) {
   return (
     <View className="flex-row items-center justify-between gap-3">
-      <AppText variant="label" tone="muted">
-        {label}
-      </AppText>
-      <AppText variant="label" tabular tone={tone}>
+      <View className="flex-1 flex-row items-center gap-2">
+        {dotTone ? (
+          <View className={["h-2 w-2 rounded-full", DOTS[dotTone]].join(" ")} />
+        ) : null}
+        <AppText variant="body" tone="muted" className="flex-shrink">
+          {label}
+        </AppText>
+        {detail ? (
+          <AppText variant="caption" tone="muted">
+            {detail}
+          </AppText>
+        ) : null}
+      </View>
+      <AppText variant="label" tabular>
+        {negative ? "- " : ""}
         {formatIDR(cents)}
       </AppText>
+    </View>
+  );
+}
+
+type StepActionsProps = {
+  onBack: () => void;
+  onNext: () => void;
+  nextLabel?: string;
+  disabled?: boolean;
+};
+
+function StepActions({
+  onBack,
+  onNext,
+  nextLabel = "Lanjut",
+  disabled = false,
+}: StepActionsProps) {
+  return (
+    <View className="flex-row items-center gap-3">
+      <Button variant="secondary" className="w-1/3" onPress={onBack}>
+        Kembali
+      </Button>
+      <Button
+        className="flex-1"
+        disabled={disabled}
+        iconRight={ArrowRight}
+        onPress={onNext}
+      >
+        {nextLabel}
+      </Button>
     </View>
   );
 }
@@ -51,14 +134,25 @@ export default function OnboardingRoute() {
   const { user } = useMockAuth();
   const { draft, account } = useMockState();
   const actions = useMockActions();
+  const colors = useThemeColors();
   const [step, setStep] = useState(1);
   const [accountName, setAccountName] = useState("Akun Utama");
 
   const freeSpending = calculateFreeSpending(draft);
+  const obligationsTotal = sumObligations(draft.obligations);
   const isNegative = freeSpending < 0;
   const canContinue = step === 2 ? draft.incomeCents > 0 : !isNegative;
+  const freeStatus = isNegative
+    ? "warning"
+    : draft.incomeCents > 0
+      ? "safe"
+      : "neutral";
 
   function handleCreateAccount() {
+    if (isNegative) {
+      return;
+    }
+
     actions.completeOnboarding({
       name: accountName,
       ownerEmail: user?.email ?? "",
@@ -72,94 +166,249 @@ export default function OnboardingRoute() {
     setStep(1);
   }
 
+  const freeSpendingFooter =
+    draft.incomeCents > 0 ? (
+      <View className="flex-row flex-wrap items-center gap-1 rounded-xl bg-surface px-3 py-2 dark:bg-surface-dark">
+        <AppText variant="caption" tone="muted" tabular>
+          Gaji: {formatIDR(draft.incomeCents)}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          −
+        </AppText>
+        <AppText variant="caption" tone="primary" tabular>
+          Kewajiban: {formatIDR(obligationsTotal)}
+        </AppText>
+      </View>
+    ) : undefined;
+
   return (
     <Screen>
-      {step >= 2 ? (
-        <View className="gap-3">
-          <View className="flex-row items-center justify-between gap-2">
-            <AppText variant="caption" tone="muted">
-              Langkah {step} dari {TOTAL_STEPS}
-            </AppText>
-            <AppText variant="caption" tone="muted" tabular>
-              {formatIDR(freeSpending)}
-            </AppText>
-          </View>
-          <ProgressBar
-            value={(step / TOTAL_STEPS) * 100}
-            tone={isNegative ? "warning" : "safe"}
-          />
-          <View className="gap-1">
-            <AppText variant="label">Uang Bebas Pakai</AppText>
-            <AppText
-              variant="heading"
-              tabular
-              tone={isNegative ? "warning" : "default"}
-            >
-              {formatIDR(freeSpending)}
-            </AppText>
-          </View>
-          {isNegative ? (
-            <StatusBanner tone="warning">
-              Uang Bebas negatif. Kurangi kewajiban atau tabungan dulu sebelum
-              lanjut.
-            </StatusBanner>
-          ) : null}
-        </View>
-      ) : null}
-
       {step === 1 ? (
-        <View className="gap-6">
-          <Card variant="highlight">
-            <View className="gap-3">
-              <AppText variant="title">Uang Tenang, Keluarga Senang</AppText>
-              <AppText tone="muted">
-                Sisihkan kewajiban dan tabungan lebih dulu. Yang tersisa adalah
-                Uang Bebas Pakai: aman dibelanjakan tanpa rasa bersalah.
-              </AppText>
+        <View className="gap-5 pt-2">
+          <StepProgress step={1} total={TOTAL_STEPS} />
+
+          <Card variant="elevated">
+            <View className="gap-5">
+              <View className="flex-row items-center justify-between gap-3">
+                <IconTile icon={Leaf} tone="accent" size="lg" />
+                <Badge tone="safe">Prinsip Uang Tenang</Badge>
+              </View>
+
+              <View className="gap-2">
+                <AppText variant="display">
+                  Uang Tenang,{"\n"}
+                  <AppText variant="display" tone="primary">
+                    Keluarga Senang.
+                  </AppText>
+                </AppText>
+                <AppText tone="muted">
+                  FreedFinance membantu Anda menghitung{" "}
+                  <AppText variant="body" className="font-nunito-bold">
+                    Uang Bebas
+                  </AppText>{" "}
+                  — uang yang benar-benar aman dibelanjakan setiap bulan
+                  setelah semua kewajiban dan tabungan diamankan.
+                </AppText>
+              </View>
+
+              <View className="gap-3">
+                {[
+                  {
+                    icon: Wallet,
+                    title: "Hitung pemasukan bulanan bersih",
+                    caption: "Gaji pokok, bonus, dan pendapatan usaha rutin",
+                  },
+                  {
+                    icon: Landmark,
+                    title: "Kunci kewajiban rutin",
+                    caption: "Listrik, sewa hunian, air, dan cicilan terjadwal",
+                  },
+                  {
+                    icon: PiggyBank,
+                    title: "Sisihkan tabungan di awal",
+                    caption: "Dana darurat & masa depan sebelum belanja harian",
+                  },
+                ].map((pillar) => (
+                  <View
+                    key={pillar.title}
+                    className="flex-row items-center gap-3 rounded-xl bg-surface p-3 dark:bg-surface-dark"
+                  >
+                    <IconTile icon={pillar.icon} tone="neutral" size="sm" />
+                    <View className="flex-1 gap-0.5">
+                      <AppText variant="label">{pillar.title}</AppText>
+                      <AppText variant="caption" tone="muted">
+                        {pillar.caption}
+                      </AppText>
+                    </View>
+                    <CheckCircle2
+                      color={colors.primary}
+                      size={18}
+                      strokeWidth={2.2}
+                    />
+                  </View>
+                ))}
+              </View>
+
+              <View className="flex-row items-center gap-2.5 rounded-xl bg-accent-container px-3.5 py-2.5 dark:bg-accent-container-dark">
+                <Sparkles
+                  color={colors.accentForeground}
+                  size={20}
+                  strokeWidth={2.2}
+                />
+                <AppText variant="caption" tone="accent" className="flex-1">
+                  Bebas rasa bersalah saat ngopi atau liburan, karena semua pos
+                  penting sudah aman terlindungi.
+                </AppText>
+              </View>
             </View>
           </Card>
-          <Button fullWidth onPress={() => setStep(2)}>
-            Mulai
+
+          <Button
+            fullWidth
+            iconRight={ArrowRight}
+            onPress={() => setStep(2)}
+          >
+            Mulai Sekarang
           </Button>
+
+          <View className="flex-row items-center justify-center gap-1.5">
+            <ShieldCheck color={colors.primary} size={14} strokeWidth={2.2} />
+            <AppText variant="caption" tone="muted">
+              Data tersimpan aman di memori mock
+            </AppText>
+          </View>
         </View>
       ) : null}
 
       {step === 2 ? (
         <View className="gap-4">
-          <View className="gap-1">
-            <AppText variant="title">Berapa pemasukan bulanan?</AppText>
-            <AppText variant="caption" tone="muted">
-              Masukkan total pemasukan keluarga per bulan.
-            </AppText>
-          </View>
-          <Input
-            variant="amount"
-            label="Pemasukan bulanan"
-            hint="Dalam Rupiah per bulan."
-            value={draft.incomeCents}
-            onValueChange={actions.setIncome}
+          <AppHeader
+            title="Pemasukan Bulanan"
+            onBack={() => setStep(1)}
+          />
+          <StepProgress step={2} total={TOTAL_STEPS} />
+
+          <FreeSpendingCard
+            amount={freeSpending}
+            label="Uang Bebas Sementara"
+            status={freeStatus}
+            statusLabel={draft.incomeCents > 0 ? "Aman" : "Belum diatur"}
+            icon={Sparkles}
+          />
+
+          <Card variant="elevated">
+            <View className="gap-5">
+              <View className="gap-1">
+                <AppText variant="heading">
+                  Berapa pemasukan bulanan Anda?
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  Masukkan total gaji atau pemasukan bersih bulanan seluruh
+                  keluarga.
+                </AppText>
+              </View>
+
+              <View className="gap-2">
+                <Input
+                  variant="amount"
+                  size="lg"
+                  label="Pemasukan bulanan"
+                  placeholder="0"
+                  value={draft.incomeCents}
+                  onValueChange={actions.setIncome}
+                />
+                <AppText variant="caption" tone="muted">
+                  Dalam Rupiah per bulan. Nilai disimpan akurat dalam sen
+                  integer.
+                </AppText>
+              </View>
+
+              <View className="gap-2.5">
+                <AppText variant="caption" tone="muted">
+                  PILIHAN CEPAT
+                </AppText>
+                <View className="flex-row flex-wrap gap-2">
+                  {INCOME_PRESETS.map((preset) => (
+                    <Chip
+                      key={preset}
+                      tone="subtle"
+                      selected={draft.incomeCents === preset}
+                      onPress={() => actions.setIncome(preset)}
+                    >
+                      {formatIDRCompact(preset)}
+                    </Chip>
+                  ))}
+                </View>
+              </View>
+
+              <View className="flex-row items-center gap-2.5 rounded-xl bg-accent-container px-3.5 py-2.5 dark:bg-accent-container-dark">
+                <Sparkles
+                  color={colors.accentForeground}
+                  size={20}
+                  strokeWidth={2.2}
+                />
+                <AppText variant="caption" tone="accent" className="flex-1">
+                  Fondasi yang kokoh dimulai dari keterbukaan mencatat
+                  pendapatan nyata.
+                </AppText>
+              </View>
+            </View>
+          </Card>
+
+          <StepActions
+            onBack={() => setStep(1)}
+            onNext={() => setStep(3)}
+            disabled={!canContinue}
           />
         </View>
       ) : null}
 
       {step === 3 ? (
         <View className="gap-4">
+          <AppHeader
+            title="Kewajiban Rutin"
+            onBack={() => setStep(2)}
+          />
+          <StepProgress
+            step={3}
+            total={TOTAL_STEPS}
+            tone={isNegative ? "warning" : "safe"}
+          />
+
+          <FreeSpendingCard
+            amount={freeSpending}
+            label="Uang Bebas Sementara"
+            status={freeStatus}
+            statusLabel={isNegative ? "Perlu disesuaikan" : "Aman"}
+            icon={Sparkles}
+            footer={freeSpendingFooter}
+          />
+
           <View className="gap-1">
-            <AppText variant="title">Kewajiban rutin bulanan</AppText>
+            <AppText variant="heading">
+              Pilih kewajiban rutin bulanan
+            </AppText>
             <AppText variant="caption" tone="muted">
-              Pilih yang berlaku. Ketuk lagi untuk membatalkan.
+              Kewajiban adalah pos wajib yang harus dibayar setiap bulan agar
+              hidup tetap tenang tanpa beban.
             </AppText>
           </View>
+
           <View className="flex-row flex-wrap gap-2">
             {OBLIGATION_PRESETS.map((preset) => {
               const selected = draft.obligations.some(
                 (obligation) => obligation.id === preset.id,
               );
+              const Icon = presetIcon(preset.id);
 
               return (
                 <Chip
                   key={preset.id}
+                  tone="subtle"
                   selected={selected}
+                  icon={Icon}
+                  meta={formatIDRCompact(preset.amountCents)}
+                  showCheck
                   onPress={() => actions.toggleObligation(preset)}
                 >
                   {preset.label}
@@ -167,183 +416,453 @@ export default function OnboardingRoute() {
               );
             })}
           </View>
-          {draft.obligations.length > 0 ? (
+
+          <Card variant="elevated">
             <View className="gap-3">
-              {draft.obligations.map((obligation) => (
-                <Card key={obligation.id}>
-                  <View className="gap-3">
-                    <View className="flex-row items-center justify-between gap-3">
-                      <AppText variant="label">
-                        {obligation.label.trim() || "Kewajiban"}
-                      </AppText>
-                      <IconButton
-                        icon={X}
-                        tone="neutral"
-                        size="sm"
-                        accessibilityLabel={`Hapus ${
-                          obligation.label.trim() || "kewajiban"
-                        }`}
-                        onPress={() => actions.toggleObligation(obligation)}
-                      />
-                    </View>
-                    <Input
-                      label="Nama kewajiban"
-                      placeholder="Listrik"
-                      value={obligation.label}
-                      onChangeText={(text) =>
-                        actions.renameObligation(obligation.id, text)
-                      }
-                    />
-                    <Input
-                      variant="amount"
-                      label="Nominal bulanan"
-                      value={obligation.amountCents}
-                      onValueChange={(cents) =>
-                        actions.setObligationAmount(obligation.id, cents)
-                      }
-                    />
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-row items-center gap-2">
+                  <ReceiptText
+                    color={colors.primary}
+                    size={18}
+                    strokeWidth={2.2}
+                  />
+                  <AppText variant="title">Rincian Pos Terpilih</AppText>
+                </View>
+                <Badge tone="neutral">
+                  {draft.obligations.length} Kewajiban
+                </Badge>
+              </View>
+
+              {draft.obligations.length > 0 ? (
+                <View className="gap-3">
+                  {draft.obligations.map((obligation) => {
+                    const Icon = presetIcon(obligation.id);
+                    const displayName =
+                      obligation.label.trim() || "Kewajiban";
+
+                    return (
+                      <View
+                        key={obligation.id}
+                        className="gap-3 rounded-xl bg-surface p-3 dark:bg-surface-dark"
+                      >
+                        <View className="flex-row items-center justify-between gap-2">
+                          <View className="flex-1 flex-row items-center gap-2.5">
+                            <IconTile icon={Icon} tone="sage" size="sm" />
+                            <AppText
+                              variant="label"
+                              className="flex-1"
+                              numberOfLines={1}
+                            >
+                              {displayName}
+                            </AppText>
+                          </View>
+                          <IconButton
+                            icon={X}
+                            tone="neutral"
+                            size="sm"
+                            accessibilityLabel={`Hapus ${displayName}`}
+                            onPress={() =>
+                              actions.toggleObligation(obligation)
+                            }
+                          />
+                        </View>
+
+                        <Input
+                          label="Nama kewajiban"
+                          placeholder="Listrik"
+                          value={obligation.label}
+                          onChangeText={(text) =>
+                            actions.renameObligation(obligation.id, text)
+                          }
+                        />
+
+                        <Input
+                          variant="amount"
+                          label="Nominal bulanan"
+                          value={obligation.amountCents}
+                          onValueChange={(cents) =>
+                            actions.setObligationAmount(obligation.id, cents)
+                          }
+                        />
+                      </View>
+                    );
+                  })}
+
+                  <View className="flex-row items-center justify-between gap-3 rounded-xl bg-primary-container px-3 py-3 dark:bg-primary-container-dark">
+                    <AppText variant="label">Total Kewajiban</AppText>
+                    <AppText variant="title" tabular>
+                      {formatIDR(obligationsTotal)}
+                    </AppText>
                   </View>
-                </Card>
-              ))}
-              <Card>
-                <SummaryRow
-                  label="Total kewajiban"
-                  cents={sumObligations(draft.obligations)}
-                />
-              </Card>
+                </View>
+              ) : (
+                <AppText variant="caption" tone="muted">
+                  Belum ada kewajiban dipilih.
+                </AppText>
+              )}
             </View>
+          </Card>
+
+          {isNegative ? (
+            <StatusBanner tone="warning" title="Uang Bebas negatif">
+              Kurangi kewajiban atau tabungan dulu sebelum lanjut.
+            </StatusBanner>
           ) : (
-            <AppText variant="caption" tone="muted">
-              Belum ada kewajiban dipilih.
-            </AppText>
+            <StatusBanner tone="success" title="Uang Bebas Anda aman">
+              Tersisa {formatIDR(freeSpending)} untuk tabungan impian & gaya
+              hidup Anda.
+            </StatusBanner>
           )}
+
+          <StepActions
+            onBack={() => setStep(2)}
+            onNext={() => setStep(4)}
+            disabled={!canContinue}
+          />
         </View>
       ) : null}
 
       {step === 4 ? (
         <View className="gap-4">
-          <View className="gap-1">
-            <AppText variant="title">Berapa yang ingin ditabung?</AppText>
-            <AppText variant="caption" tone="muted">
-              Sisihkan sebelum belanja agar tujuan tetap aman.
-            </AppText>
-          </View>
-          <Input
-            variant="amount"
-            label="Tabungan bulanan"
-            hint="Sisihkan sebelum belanja."
-            value={draft.savingsCents}
-            onValueChange={actions.setSavings}
+          <AppHeader title="Tabungan Bulanan" onBack={() => setStep(3)} />
+          <StepProgress
+            step={4}
+            total={TOTAL_STEPS}
+            tone={isNegative ? "warning" : "safe"}
           />
-          <Stepper
-            value={draft.savingsCents}
-            step={SAVINGS_STEP}
-            min={0}
-            max={draft.incomeCents}
-            onChange={actions.setSavings}
+
+          <FreeSpendingCard
+            amount={freeSpending}
+            label="Uang Bebas Sementara"
+            status={freeStatus}
+            statusLabel={isNegative ? "Perlu disesuaikan" : "Aman"}
+            icon={Sparkles}
+            footer={freeSpendingFooter}
+          />
+
+          <Card variant="elevated">
+            <View className="gap-5">
+              <View className="gap-1">
+                <AppText variant="heading">
+                  Berapa yang ingin ditabung?
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  Sisihkan sebelum belanja agar tujuan tetap aman.
+                </AppText>
+              </View>
+
+              <View className="gap-3">
+                <Input
+                  variant="amount"
+                  size="lg"
+                  label="Tabungan bulanan"
+                  placeholder="0"
+                  value={draft.savingsCents}
+                  onValueChange={actions.setSavings}
+                />
+                <Stepper
+                  value={draft.savingsCents}
+                  step={SAVINGS_STEP}
+                  min={0}
+                  max={draft.incomeCents}
+                  onChange={actions.setSavings}
+                />
+              </View>
+
+              <View className="gap-2.5">
+                <AppText variant="caption" tone="muted">
+                  PILIHAN CEPAT
+                </AppText>
+                <View className="flex-row flex-wrap gap-2">
+                  {SAVINGS_PRESETS.map((preset) => (
+                    <Chip
+                      key={preset}
+                      tone="subtle"
+                      selected={draft.savingsCents === preset}
+                      onPress={() => actions.setSavings(preset)}
+                    >
+                      {formatIDRCompact(preset)}
+                    </Chip>
+                  ))}
+                </View>
+              </View>
+
+              <View className="flex-row items-center gap-2.5 rounded-xl bg-accent-container px-3.5 py-2.5 dark:bg-accent-container-dark">
+                <PiggyBank
+                  color={colors.accentForeground}
+                  size={20}
+                  strokeWidth={2.2}
+                />
+                <AppText variant="caption" tone="accent" className="flex-1">
+                  Menyisihkan di awal membuat sisa uang benar-benar bebas
+                  dipakai.
+                </AppText>
+              </View>
+            </View>
+          </Card>
+
+          <StepActions
+            onBack={() => setStep(3)}
+            onNext={() => setStep(5)}
+            disabled={!canContinue}
           />
         </View>
       ) : null}
 
       {step === 5 ? (
         <View className="gap-4">
+          <AppHeader title="Buat Akun" onBack={() => setStep(4)} />
+          <StepProgress
+            step={5}
+            total={TOTAL_STEPS}
+            tone={isNegative ? "warning" : "safe"}
+          />
+
+          <Card variant="highlight">
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1 flex-row items-center gap-2.5">
+                <IconTile icon={Sparkles} tone="sage" size="md" />
+                <View className="flex-1 gap-0.5">
+                  <AppText variant="caption" tone="muted">
+                    Estimasi Uang Bebas
+                  </AppText>
+                  <View className="flex-row items-baseline gap-1">
+                    <AppText
+                      variant="title"
+                      tabular
+                      tone={isNegative ? "warning" : "primary"}
+                    >
+                      {formatIDR(freeSpending)}
+                    </AppText>
+                    <AppText variant="caption" tone="muted">
+                      / bln
+                    </AppText>
+                  </View>
+                </View>
+              </View>
+              <Badge tone={isNegative ? "danger" : "safe"}>
+                {isNegative ? "Perlu disesuaikan" : "Aman"}
+              </Badge>
+            </View>
+          </Card>
+
           <View className="gap-1">
-            <AppText variant="title">Buat akun utama</AppText>
+            <AppText variant="heading">
+              Tinjau Rencana &amp; Beri Nama Akun
+            </AppText>
             <AppText variant="caption" tone="muted">
-              Ringkasan ini yang akan tersimpan di akun Anda.
+              Pastikan pondasi keuangan Anda sudah pas sebelum melangkah ke
+              tahap akhir.
             </AppText>
           </View>
-          <Card>
-            <View className="gap-2">
-              <SummaryRow
-                label="Pemasukan"
-                cents={draft.incomeCents}
+
+          <Card variant="elevated">
+            <View className="gap-4">
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-row items-center gap-2">
+                  <Wallet
+                    color={colors.primary}
+                    size={18}
+                    strokeWidth={2.2}
+                  />
+                  <AppText variant="title">Ringkasan Anggaran</AppText>
+                </View>
+                <Badge tone="neutral">Per Bulan</Badge>
+              </View>
+
+              <View className="gap-3">
+                <BudgetRow
+                  label="Pemasukan Bersih"
+                  cents={draft.incomeCents}
+                  dotTone="primary"
+                />
+                <BudgetRow
+                  label="Total Kewajiban"
+                  detail={`(${draft.obligations.length} pos)`}
+                  cents={obligationsTotal}
+                  dotTone="muted"
+                  negative
+                />
+                <BudgetRow
+                  label="Tabungan Terjadwal"
+                  cents={draft.savingsCents}
+                  dotTone="warning"
+                  negative
+                />
+              </View>
+
+              <View className="h-px bg-border dark:bg-border-dark" />
+
+              <View className="flex-row items-center justify-between gap-3 rounded-xl bg-success-container px-3 py-3 dark:bg-success-container-dark">
+                <View className="flex-1">
+                  <AppText variant="caption" tone="muted">
+                    Uang Bebas Bulanan
+                  </AppText>
+                  <AppText variant="caption" tone="primary">
+                    Dapat dialokasikan santai
+                  </AppText>
+                </View>
+                <AppText
+                  variant="title"
+                  tabular
+                  tone={isNegative ? "warning" : "primary"}
+                >
+                  {formatIDR(freeSpending)}
+                </AppText>
+              </View>
+            </View>
+          </Card>
+
+          <Card variant="elevated">
+            <View className="gap-4">
+              <View className="flex-row items-center gap-2">
+                <BadgeCheck
+                  color={colors.primary}
+                  size={18}
+                  strokeWidth={2.2}
+                />
+                <AppText variant="title">Identitas Akun</AppText>
+              </View>
+
+              <Input
+                label="Nama akun"
+                placeholder="Misal: Akun Keluarga atau Akun Utama"
+                hint="Nama ini akan menjadi label dompet utama Anda."
+                value={accountName}
+                onChangeText={setAccountName}
+                autoCapitalize="words"
               />
-              <SummaryRow
-                label="Kewajiban"
-                cents={sumObligations(draft.obligations)}
-              />
-              <SummaryRow label="Tabungan" cents={draft.savingsCents} />
-              <View className="mt-1 border-t border-border pt-2 dark:border-border-dark">
-                <SummaryRow
-                  label="Uang Bebas Pakai"
-                  cents={freeSpending}
-                  tone={isNegative ? "warning" : "default"}
+
+              <View className="flex-row items-center gap-2.5 rounded-xl bg-surface p-3 dark:bg-surface-dark">
+                <IconTile icon={Mail} tone="neutral" size="sm" />
+                <View className="flex-1 gap-0.5">
+                  <AppText variant="caption" tone="muted">
+                    Email Terdaftar
+                  </AppText>
+                  <AppText variant="label" numberOfLines={1}>
+                    {user?.email ?? "-"}
+                  </AppText>
+                </View>
+                <Check
+                  color={colors.primary}
+                  size={18}
+                  strokeWidth={2.6}
                 />
               </View>
             </View>
           </Card>
-          <Input
-            label="Nama akun"
-            hint="Kosongkan untuk memakai Akun Utama."
-            value={accountName}
-            onChangeText={setAccountName}
-            autoCapitalize="words"
+
+          <StepActions
+            onBack={() => setStep(4)}
+            onNext={handleCreateAccount}
+            nextLabel="Buat Akun"
+            disabled={!canContinue}
           />
         </View>
       ) : null}
 
       {step === 6 ? (
-        <View className="gap-6">
-          <View className="gap-1">
-            <AppText variant="display">Selamat!</AppText>
-            <AppText tone="muted">
-              Akun {account?.name ?? "Akun Utama"} siap dipakai. Ini Uang Bebas
-              Pakai pertama Anda.
-            </AppText>
-          </View>
-          <FreeSpendingCard amount={freeSpending} />
-          <Card>
-            <View className="gap-2">
-              <SummaryRow label="Pemasukan" cents={draft.incomeCents} />
-              <SummaryRow
-                label="Kewajiban"
-                cents={sumObligations(draft.obligations)}
-              />
-              <SummaryRow label="Tabungan" cents={draft.savingsCents} />
+        <View className="gap-4 pt-2">
+          <StepProgress step={6} total={TOTAL_STEPS} />
+
+          <FreeSpendingCard
+            amount={freeSpending}
+            label="Uang Bebas Anda"
+            status={isNegative ? "warning" : "safe"}
+            statusLabel="Aman Digunakan"
+            icon={Sparkles}
+            caption="Bebas digunakan untuk jajan, hobi, dan gaya hidup tanpa rasa cemas."
+            footer={
+              <View className="flex-row items-start gap-2.5 rounded-xl bg-success-container p-3 dark:bg-success-container-dark">
+                <ShieldCheck
+                  color={colors.primary}
+                  size={18}
+                  strokeWidth={2.2}
+                />
+                <AppText
+                  variant="caption"
+                  tone="primary"
+                  className="flex-1"
+                >
+                  Kebutuhan pokok dan alokasi masa depan Anda sudah terlindungi
+                  terlebih dahulu.
+                </AppText>
+              </View>
+            }
+          />
+
+          <Card variant="accent">
+            <View className="gap-4">
+              <View className="flex-row items-start gap-3">
+                <IconTile icon={Leaf} tone="sage" size="md" />
+                <View className="flex-1 gap-0.5">
+                  <AppText variant="title">
+                    Selamat! {account?.name ?? "Akun Utama"} siap dipakai.
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    Semua perhitungan berjalan seimbang dan rapi.
+                  </AppText>
+                </View>
+              </View>
+
+              <View className="gap-2">
+                <View className="flex-row items-center justify-between gap-2 rounded-xl bg-surface-elevated px-3 py-3 dark:bg-surface-elevated-dark">
+                  <View className="flex-row items-center gap-2">
+                    <CheckCircle2
+                      color={colors.primary}
+                      size={18}
+                      strokeWidth={2.2}
+                    />
+                    <AppText variant="body">
+                      {draft.obligations.length} Kewajiban Bulanan
+                    </AppText>
+                  </View>
+                  <AppText variant="label" tone="primary">
+                    Terkunci Aman
+                  </AppText>
+                </View>
+
+                <View className="flex-row items-center justify-between gap-2 rounded-xl bg-surface-elevated px-3 py-3 dark:bg-surface-elevated-dark">
+                  <View className="flex-row items-center gap-2">
+                    <PiggyBank
+                      color={colors.primary}
+                      size={18}
+                      strokeWidth={2.2}
+                    />
+                    <AppText variant="body">Tabungan Masa Depan</AppText>
+                  </View>
+                  <AppText variant="label" tabular>
+                    {formatIDR(draft.savingsCents)}
+                  </AppText>
+                </View>
+              </View>
             </View>
           </Card>
+
           <View className="gap-3">
             <Button
-              variant="secondary"
               fullWidth
+              iconRight={ArrowRight}
+              onPress={() => router.replace("/home")}
+            >
+              Selesai &amp; Buka Beranda
+            </Button>
+            <Button
+              variant="ghost"
+              fullWidth
+              iconLeft={RotateCcw}
               onPress={handleResetOnboarding}
             >
-              Reset Onboarding
-            </Button>
-            <Button fullWidth onPress={() => router.replace("/home")}>
-              Selesai
+              Reset Onboarding (dev)
             </Button>
           </View>
-        </View>
-      ) : null}
 
-      {step >= 2 && step <= 5 ? (
-        <View className="flex-row gap-3">
-          <Button
-            variant="secondary"
-            className="flex-1"
-            onPress={() => setStep(step - 1)}
-          >
-            Kembali
-          </Button>
-          {step === 5 ? (
-            <Button
-              className="flex-1"
-              disabled={!canContinue}
-              onPress={handleCreateAccount}
-            >
-              Buat Akun
-            </Button>
-          ) : (
-            <Button
-              className="flex-1"
-              disabled={!canContinue}
-              onPress={() => setStep(step + 1)}
-            >
-              Lanjut
-            </Button>
-          )}
+          <View className="flex-row items-center justify-center gap-1.5">
+            <Landmark color={colors.muted} size={15} strokeWidth={2.2} />
+            <AppText variant="caption" tone="muted" className="text-center">
+              Data tersimpan di memori mock dan siap disambungkan ke backend.
+            </AppText>
+          </View>
         </View>
       ) : null}
     </Screen>
