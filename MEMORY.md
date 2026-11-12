@@ -92,6 +92,31 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi (2026-11-12):** `npm run verify` → guard bersih, 47/47 test PASS, `tsc --noEmit` bersih. `expo export --platform web` sukses (semua route ter-bundle, import `.ts` resolve). Uji klik manual belum dilakukan lewat browser tool (tidak tersedia di sesi ini); jalankan `npx expo start` untuk menelusuri login → onboarding → home.
 
+## 2026-11-12 - Onboarding visual refresh (design doc alignment)
+
+**Goal:** menyamakan susunan & komponen login, langkah 1-6, dan home dengan dokumen desain acuan, tanpa mengubah perilaku mock atau aturan uang.
+
+**Spec/plan:** `docs/superpowers/specs/2026-11-12-onboarding-visual-refresh-design.md`, `docs/superpowers/plans/2026-11-12-onboarding-visual-refresh.md`.
+
+**Utilitas baru:** `formatIDRCompact(cents)` di `src/utils/currency.ts` - `Rp 0`, `< 1.000` apa adanya, `< 1 jt` -> `rb` dengan satu desimal (`Rp 150rb`, `Rp 12,3rb`), sisanya `jt` (`Rp 1,5jt`, `Rp 1.250jt`). Desimal pakai koma, `,0` dibuang, float ditolak `RangeError`. 8 test baru (total 18 test currency).
+
+**Primitif baru (`src/components/ui`):**
+- `AppHeader` - back opsional, tile brand `Leaf`, judul, avatar `UserRound`.
+- `StepProgress` - "Langkah X dari N" + persentase bulat + `ProgressBar`, `step` di-clamp 1..total.
+- `IconTile` - `tone` `sage`/`accent`/`neutral`, `size` `sm`/`md`/`lg`.
+- `presetIcons.ts` - `PRESET_ICONS` + `presetIcon(id)` (fallback `ReceiptText`), dipakai onboarding & home.
+
+**Perluasan:** `Chip` (`icon`, `meta` tabular, `showCheck`), `Input` (`size` md/lg untuk nominal besar, `trailingIcon` + `onTrailingPress` + `trailingLabel` untuk toggle password), `StatusBanner` (`tone="info"`, `title`), `FreeSpendingCard` (`label`, `caption`, `icon`, `footer`, `status="neutral"`), `Card` (`variant="accent"`). Semua terdaftar di `index.ts`, tampil di `styleguide.tsx` seksi 16-17, dan masuk tabel komponen `DESIGN.md`.
+
+**Layar:**
+- `login.tsx` - brand block (tile + badge + display), banner info kredensial mock, tombol "Gunakan" yang benar-benar mengisi email/password, toggle lihat sandi, Masuk + Reset Auth, footer `ShieldCheck`. "Ingat saya"/"Lupa password?" sengaja tidak dipasang (dead end di mock).
+- `onboarding.tsx` - langkah 1 hero + 3 pilar berikon; langkah 2/4 input `size="lg"` + chip cepat nominal; langkah 3 chip preset berikon + nominal ringkas + kartu edit inline (nama/nominal/hapus) + ringkasan total; langkah 5 ringkasan anggaran berdot + highlight Uang Bebas + identitas akun; langkah 6 selebrasi accent. Uang Bebas negatif tetap memblokir langkah.
+- `home.tsx` - sapaan + email + avatar, `FreeSpendingCard`, kartu akun, kartu kewajiban berikon, tombol dev.
+
+**Keputusan:** tidak ada token warna/spasi/font baru, tidak ada library ikon baru, tidak ada aset raster. Nilai dari dokumen dipetakan ke skala Tailwind dan token yang sudah ada.
+
+**Verifikasi (2026-11-12):** `npm run verify` bersih (guard design PASS, 61/61 test PASS, `tsc --noEmit` bersih). `expo export --platform web` sukses (route login/onboarding/home/styleguide ter-bundle). Uji klik manual end-to-end belum dijalankan di sesi ini.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
