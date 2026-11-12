@@ -1,13 +1,27 @@
 import { router } from "expo-router";
+import {
+  Landmark,
+  LogOut,
+  PiggyBank,
+  ReceiptText,
+  RotateCcw,
+  Sparkles,
+  UserRound,
+  Wallet,
+} from "lucide-react-native";
 import { View } from "react-native";
 
 import {
   AppText,
+  Badge,
   Button,
   Card,
   FreeSpendingCard,
+  IconTile,
+  presetIcon,
   Screen,
 } from "@/components/ui";
+import { useThemeColors } from "@/hooks/useThemeColors";
 import { useMockAuth } from "@/mocks/MockAuthProvider";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
@@ -20,8 +34,10 @@ export default function HomeRoute() {
   const { user, signOut, resetAuth } = useMockAuth();
   const { draft, account } = useMockState();
   const actions = useMockActions();
+  const colors = useThemeColors();
 
   const freeSpending = calculateFreeSpending(draft);
+  const isNegative = freeSpending < 0;
 
   function handleSignOut() {
     signOut();
@@ -40,69 +56,124 @@ export default function HomeRoute() {
 
   return (
     <Screen>
-      <View className="gap-2">
-        <AppText variant="display">Halo, {account?.name ?? "Akun Utama"}</AppText>
-        <AppText tone="muted">{user?.email ?? "Sesi mock"}</AppText>
+      <View className="flex-row items-center gap-3 pt-2">
+        <View className="flex-1 gap-0.5">
+          <AppText variant="caption" tone="muted">
+            Selamat datang
+          </AppText>
+          <AppText variant="display" numberOfLines={1}>
+            {account?.name ?? "Akun Utama"}
+          </AppText>
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {user?.email ?? "Sesi mock"}
+          </AppText>
+        </View>
+        <IconTile icon={UserRound} tone="accent" size="lg" />
       </View>
 
-      <FreeSpendingCard amount={freeSpending} />
+      <FreeSpendingCard
+        amount={freeSpending}
+        label="Uang Bebas Pakai"
+        status={isNegative ? "warning" : "safe"}
+        statusLabel={isNegative ? "Perlu disesuaikan" : "Aman untuk dipakai"}
+        icon={Sparkles}
+        caption="Sisa aman untuk dipakai bulan ini."
+      />
 
-      <Card>
-        <View className="gap-3">
+      <Card variant="elevated">
+        <View className="gap-4">
           <View className="flex-row items-center justify-between gap-3">
-            <AppText variant="title">Akun</AppText>
-            <AppText variant="caption" tone="muted">
+            <View className="flex-row items-center gap-2">
+              <Landmark color={colors.primary} size={18} strokeWidth={2.2} />
+              <AppText variant="title">Akun</AppText>
+            </View>
+            <Badge tone={account ? "safe" : "neutral"}>
               {account ? "Tersimpan" : "Belum dibuat"}
-            </AppText>
+            </Badge>
           </View>
-          <View className="gap-1">
-            <AppText variant="label">Pemilik</AppText>
-            <AppText variant="caption" tone="muted">
-              {account?.ownerEmail || "—"}
-            </AppText>
+
+          <View className="flex-row items-center gap-2.5 rounded-xl bg-surface p-3 dark:bg-surface-dark">
+            <IconTile icon={Wallet} tone="neutral" size="sm" />
+            <View className="flex-1 gap-0.5">
+              <AppText variant="caption" tone="muted">
+                Pemilik
+              </AppText>
+              <AppText variant="label" numberOfLines={1}>
+                {account?.ownerEmail || "-"}
+              </AppText>
+            </View>
           </View>
-          <View className="flex-row items-center justify-between gap-3">
-            <AppText variant="label" tone="muted">
-              Pemasukan bulanan
-            </AppText>
-            <AppText variant="label" tabular>
-              {formatIDR(draft.incomeCents)}
-            </AppText>
-          </View>
-          <View className="flex-row items-center justify-between gap-3">
-            <AppText variant="label" tone="muted">
-              Tabungan bulanan
-            </AppText>
-            <AppText variant="label" tabular>
-              {formatIDR(draft.savingsCents)}
-            </AppText>
+
+          <View className="gap-2">
+            <View className="flex-row items-center justify-between gap-3">
+              <AppText variant="label" tone="muted">
+                Pemasukan bulanan
+              </AppText>
+              <AppText variant="label" tabular>
+                {formatIDR(draft.incomeCents)}
+              </AppText>
+            </View>
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-row items-center gap-2">
+                <PiggyBank
+                  color={colors.primary}
+                  size={16}
+                  strokeWidth={2.2}
+                />
+                <AppText variant="label" tone="muted">
+                  Tabungan bulanan
+                </AppText>
+              </View>
+              <AppText variant="label" tabular>
+                {formatIDR(draft.savingsCents)}
+              </AppText>
+            </View>
           </View>
         </View>
       </Card>
 
-      <Card>
-        <View className="gap-3">
+      <Card variant="elevated">
+        <View className="gap-4">
           <View className="flex-row items-center justify-between gap-3">
-            <AppText variant="title">Kewajiban</AppText>
-            <AppText variant="label" tabular tone="muted">
+            <View className="flex-row items-center gap-2">
+              <ReceiptText
+                color={colors.primary}
+                size={18}
+                strokeWidth={2.2}
+              />
+              <AppText variant="title">Kewajiban</AppText>
+            </View>
+            <Badge tone="neutral">
               {formatIDR(sumObligations(draft.obligations))}
-            </AppText>
+            </Badge>
           </View>
+
           {draft.obligations.length > 0 ? (
             <View className="gap-2">
-              {draft.obligations.map((obligation) => (
-                <View
-                  key={obligation.id}
-                  className="flex-row items-center justify-between gap-3"
-                >
-                  <AppText variant="body">
-                    {obligation.label.trim() || "Kewajiban"}
-                  </AppText>
-                  <AppText variant="label" tabular>
-                    {formatIDR(obligation.amountCents)}
-                  </AppText>
-                </View>
-              ))}
+              {draft.obligations.map((obligation) => {
+                const Icon = presetIcon(obligation.id);
+
+                return (
+                  <View
+                    key={obligation.id}
+                    className="flex-row items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2.5 dark:bg-surface-dark"
+                  >
+                    <View className="flex-1 flex-row items-center gap-2.5">
+                      <IconTile icon={Icon} tone="sage" size="sm" />
+                      <AppText
+                        variant="label"
+                        className="flex-1"
+                        numberOfLines={1}
+                      >
+                        {obligation.label.trim() || "Kewajiban"}
+                      </AppText>
+                    </View>
+                    <AppText variant="label" tabular>
+                      {formatIDR(obligation.amountCents)}
+                    </AppText>
+                  </View>
+                );
+              })}
             </View>
           ) : (
             <AppText variant="caption" tone="muted">
@@ -113,10 +184,20 @@ export default function HomeRoute() {
       </Card>
 
       <View className="gap-3">
-        <Button variant="secondary" fullWidth onPress={handleSignOut}>
+        <Button
+          variant="secondary"
+          fullWidth
+          iconLeft={LogOut}
+          onPress={handleSignOut}
+        >
           Keluar
         </Button>
-        <Button variant="ghost" fullWidth onPress={handleResetOnboarding}>
+        <Button
+          variant="ghost"
+          fullWidth
+          iconLeft={RotateCcw}
+          onPress={handleResetOnboarding}
+        >
           Reset Onboarding (dev)
         </Button>
         <Button variant="ghost" fullWidth onPress={handleResetAuth}>
