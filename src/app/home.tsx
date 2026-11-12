@@ -95,7 +95,9 @@ export default function HomeRoute() {
                   key={obligation.id}
                   className="flex-row items-center justify-between gap-3"
                 >
-                  <AppText variant="body">{obligation.label}</AppText>
+                  <AppText variant="body">
+                    {obligation.label.trim() || "Kewajiban"}
+                  </AppText>
                   <AppText variant="label" tabular>
                     {formatIDR(obligation.amountCents)}
                   </AppText>

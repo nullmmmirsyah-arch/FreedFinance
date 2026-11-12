@@ -88,6 +88,8 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Keputusan:** kewajiban & tabungan bulanan; Uang Bebas negatif memblokir langkah berikutnya (bukan di-clamp); nama akun kosong → "Akun Utama"; `package.json` `scripts.test` diperluas eksplisit (tanpa dependency baru).
 
+**Edit kewajiban inline (2026-11-12, lanjutan):** setelah chip dipilih, nama dan nominal kewajiban bisa diubah langsung di langkah 3 lewat `renameObligation` / `setObligationAmount` (nominal integer ≥ 0, float/negatif ditolak). Nama kosong disimpan apa adanya dan ditampilkan sebagai "Kewajiban". Menghapus lalu memilih ulang chip mengembalikan nilai default preset.
+
 **Verifikasi (2026-11-12):** `npm run verify` → guard bersih, 47/47 test PASS, `tsc --noEmit` bersih. `expo export --platform web` sukses (semua route ter-bundle, import `.ts` resolve). Uji klik manual belum dilakukan lewat browser tool (tidak tersedia di sesi ini); jalankan `npx expo start` untuk menelusuri login → onboarding → home.
 
 ## Next up

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { X } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -8,6 +9,7 @@ import {
   Card,
   Chip,
   FreeSpendingCard,
+  IconButton,
   Input,
   ProgressBar,
   Screen,
@@ -166,24 +168,55 @@ export default function OnboardingRoute() {
             })}
           </View>
           {draft.obligations.length > 0 ? (
-            <Card>
-              <View className="gap-2">
-                {draft.obligations.map((obligation) => (
-                  <SummaryRow
-                    key={obligation.id}
-                    label={obligation.label}
-                    cents={obligation.amountCents}
-                  />
-                ))}
-                <View className="mt-1 border-t border-border pt-2 dark:border-border-dark">
-                  <SummaryRow
-                    label="Total kewajiban"
-                    cents={sumObligations(draft.obligations)}
-                  />
-                </View>
-              </View>
-            </Card>
-          ) : null}
+            <View className="gap-3">
+              {draft.obligations.map((obligation) => (
+                <Card key={obligation.id}>
+                  <View className="gap-3">
+                    <View className="flex-row items-center justify-between gap-3">
+                      <AppText variant="label">
+                        {obligation.label.trim() || "Kewajiban"}
+                      </AppText>
+                      <IconButton
+                        icon={X}
+                        tone="neutral"
+                        size="sm"
+                        accessibilityLabel={`Hapus ${
+                          obligation.label.trim() || "kewajiban"
+                        }`}
+                        onPress={() => actions.toggleObligation(obligation)}
+                      />
+                    </View>
+                    <Input
+                      label="Nama kewajiban"
+                      placeholder="Listrik"
+                      value={obligation.label}
+                      onChangeText={(text) =>
+                        actions.renameObligation(obligation.id, text)
+                      }
+                    />
+                    <Input
+                      variant="amount"
+                      label="Nominal bulanan"
+                      value={obligation.amountCents}
+                      onValueChange={(cents) =>
+                        actions.setObligationAmount(obligation.id, cents)
+                      }
+                    />
+                  </View>
+                </Card>
+              ))}
+              <Card>
+                <SummaryRow
+                  label="Total kewajiban"
+                  cents={sumObligations(draft.obligations)}
+                />
+              </Card>
+            </View>
+          ) : (
+            <AppText variant="caption" tone="muted">
+              Belum ada kewajiban dipilih.
+            </AppText>
+          )}
         </View>
       ) : null}
 

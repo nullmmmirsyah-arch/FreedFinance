@@ -13,6 +13,8 @@ aplikasi di-reload.
 | `useMockActions().setIncome` | `useMutation(api.onboarding.setIncome)` |
 | `useMockActions().toggleObligation` | `useMutation(api.onboarding.toggleObligation)` |
 | `useMockActions().setSavings` | `useMutation(api.onboarding.setSavings)` |
+| `useMockActions().renameObligation` | `useMutation(api.onboarding.renameObligation)` |
+| `useMockActions().setObligationAmount` | `useMutation(api.onboarding.setObligationAmount)` |
 | `useMockActions().completeOnboarding` | `useMutation(api.onboarding.complete)` |
 | `useMockActions().resetOnboarding` | mutation dev-only, atau hapus |
 | `Account` / `Obligation` di `types.ts` | validator di `convex/schema.ts` |
