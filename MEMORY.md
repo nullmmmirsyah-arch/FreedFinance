@@ -117,6 +117,25 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi (2026-11-12):** `npm run verify` bersih (guard design PASS, 61/61 test PASS, `tsc --noEmit` bersih). `expo export --platform web` sukses (route login/onboarding/home/styleguide ter-bundle). Uji klik manual end-to-end belum dijalankan di sesi ini.
 
+## 2026-11-14 - Keyboard avoidance + editor kewajiban bertingkat
+
+**Masalah:** di langkah 3 semua pos kewajiban terpilih selalu menampilkan dua input (nama + nominal), jadi daftar jadi sangat panjang dan kolom paling bawah tertutup keyboard HP.
+
+**Perbaikan di `Screen` (satu tempat, semua layar ikut):**
+- `KeyboardAvoidingView behavior="padding"` khusus Android (Expo berjalan edge-to-edge, jadi jendela tidak lagi mengecil sendiri; di iOS padding + inset bawaan akan dobel).
+- `ScrollView`: `automaticallyAdjustKeyboardInsets` (iOS, inset + scroll ke input aktif), `keyboardShouldPersistTaps="handled"` (tombol tetap kena tap pertama saat keyboard terbuka), `keyboardDismissMode="on-drag"` (geser = tutup keyboard).
+- Kontrak ini dicatat di `DESIGN.md` §7: layar tidak boleh menambah `KeyboardAvoidingView` sendiri.
+
+**Perbaikan di langkah 3 (`src/app/onboarding.tsx`):**
+- Daftar pos jadi baris ringkas: ikon preset, nama, nominal tabular `/ bln`, chevron, tombol hapus. Tidak ada input sampai baris dibuka.
+- Ketuk baris -> hanya baris itu yang membuka editor inline (nama + nominal + tombol `Selesai`); baris lain tetap ringkas. Chevron-up + border sage menandai baris aktif.
+- `Selesai` memanggil `Keyboard.dismiss()` lalu menutup editor; `returnKeyType="done"` pada input nama juga menutup keyboard.
+- Navigasi antar langkah lewat helper `goToStep()` yang selalu `Keyboard.dismiss()` + menutup editor, jadi keyboard tidak "nyangkut" saat pindah langkah.
+- Menghapus pos yang sedang diedit otomatis menutup editor.
+- Edit inline, validasi integer sen, dan `renameObligation`/`setObligationAmount` tidak berubah.
+
+**Verifikasi (2026-11-14):** `npm run verify` bersih (guard design PASS, 61/61 test PASS, `tsc` bersih). `expo export --platform web` sukses. Perilaku keyboard belum diuji di perangkat/simulator (tidak ada sesi device di sini).
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.

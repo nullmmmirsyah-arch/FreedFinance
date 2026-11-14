@@ -4,6 +4,8 @@ import {
   BadgeCheck,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Landmark,
   Leaf,
   Mail,
@@ -16,7 +18,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 
 import {
   AppHeader,
@@ -137,6 +139,9 @@ export default function OnboardingRoute() {
   const colors = useThemeColors();
   const [step, setStep] = useState(1);
   const [accountName, setAccountName] = useState("Akun Utama");
+  const [editingObligationId, setEditingObligationId] = useState<string | null>(
+    null,
+  );
 
   const freeSpending = calculateFreeSpending(draft);
   const obligationsTotal = sumObligations(draft.obligations);
@@ -148,6 +153,12 @@ export default function OnboardingRoute() {
       ? "safe"
       : "neutral";
 
+  function goToStep(next: number) {
+    Keyboard.dismiss();
+    setEditingObligationId(null);
+    setStep(next);
+  }
+
   function handleCreateAccount() {
     if (isNegative) {
       return;
@@ -157,13 +168,13 @@ export default function OnboardingRoute() {
       name: accountName,
       ownerEmail: user?.email ?? "",
     });
-    setStep(6);
+    goToStep(6);
   }
 
   function handleResetOnboarding() {
     actions.resetOnboarding();
     setAccountName("Akun Utama");
-    setStep(1);
+    goToStep(1);
   }
 
   const freeSpendingFooter =
@@ -266,7 +277,7 @@ export default function OnboardingRoute() {
           <Button
             fullWidth
             iconRight={ArrowRight}
-            onPress={() => setStep(2)}
+            onPress={() => goToStep(2)}
           >
             Mulai Sekarang
           </Button>
@@ -284,7 +295,7 @@ export default function OnboardingRoute() {
         <View className="gap-4">
           <AppHeader
             title="Pemasukan Bulanan"
-            onBack={() => setStep(1)}
+            onBack={() => goToStep(1)}
           />
           <StepProgress step={2} total={TOTAL_STEPS} />
 
@@ -356,8 +367,8 @@ export default function OnboardingRoute() {
           </Card>
 
           <StepActions
-            onBack={() => setStep(1)}
-            onNext={() => setStep(3)}
+            onBack={() => goToStep(1)}
+            onNext={() => goToStep(3)}
             disabled={!canContinue}
           />
         </View>
@@ -367,7 +378,7 @@ export default function OnboardingRoute() {
         <View className="gap-4">
           <AppHeader
             title="Kewajiban Rutin"
-            onBack={() => setStep(2)}
+            onBack={() => goToStep(2)}
           />
           <StepProgress
             step={3}
@@ -435,55 +446,121 @@ export default function OnboardingRoute() {
 
               {draft.obligations.length > 0 ? (
                 <View className="gap-3">
+                  <AppText variant="caption" tone="muted">
+                    Ketuk salah satu pos untuk mengubah nama atau nominalnya.
+                  </AppText>
+
                   {draft.obligations.map((obligation) => {
                     const Icon = presetIcon(obligation.id);
                     const displayName =
                       obligation.label.trim() || "Kewajiban";
+                    const isEditing =
+                      editingObligationId === obligation.id;
+                    const rowClasses = [
+                      "rounded-xl border",
+                      isEditing
+                        ? "border-primary-sage/60 bg-surface dark:border-primary-sage-dark/60 dark:bg-surface-dark"
+                        : "border-transparent bg-surface dark:bg-surface-dark",
+                    ].join(" ");
 
                     return (
-                      <View
-                        key={obligation.id}
-                        className="gap-3 rounded-xl bg-surface p-3 dark:bg-surface-dark"
-                      >
-                        <View className="flex-row items-center justify-between gap-2">
-                          <View className="flex-1 flex-row items-center gap-2.5">
-                            <IconTile icon={Icon} tone="sage" size="sm" />
+                      <View key={obligation.id} className={rowClasses}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ubah ${displayName}`}
+                          accessibilityState={{ expanded: isEditing }}
+                          className="flex-row items-center gap-2.5 px-3 py-2.5"
+                          onPress={() =>
+                            setEditingObligationId(
+                              isEditing ? null : obligation.id,
+                            )
+                          }
+                        >
+                          <IconTile
+                            icon={Icon}
+                            tone="sage"
+                            size="sm"
+                          />
+                          <View className="flex-1 gap-0.5">
                             <AppText
                               variant="label"
-                              className="flex-1"
                               numberOfLines={1}
                             >
                               {displayName}
                             </AppText>
+                            <AppText
+                              variant="caption"
+                              tone="muted"
+                              tabular
+                            >
+                              {formatIDR(obligation.amountCents)} / bln
+                            </AppText>
                           </View>
+                          {isEditing ? (
+                            <ChevronUp
+                              color={colors.primary}
+                              size={18}
+                              strokeWidth={2.4}
+                            />
+                          ) : (
+                            <ChevronDown
+                              color={colors.muted}
+                              size={18}
+                              strokeWidth={2.4}
+                            />
+                          )}
                           <IconButton
                             icon={X}
                             tone="neutral"
                             size="sm"
                             accessibilityLabel={`Hapus ${displayName}`}
-                            onPress={() =>
-                              actions.toggleObligation(obligation)
-                            }
+                            onPress={() => {
+                              setEditingObligationId(null);
+                              actions.toggleObligation(obligation);
+                            }}
                           />
-                        </View>
+                        </Pressable>
 
-                        <Input
-                          label="Nama kewajiban"
-                          placeholder="Listrik"
-                          value={obligation.label}
-                          onChangeText={(text) =>
-                            actions.renameObligation(obligation.id, text)
-                          }
-                        />
+                        {isEditing ? (
+                          <View className="gap-3 px-3 pb-3">
+                            <Input
+                              label="Nama kewajiban"
+                              placeholder="Listrik"
+                              value={obligation.label}
+                              onChangeText={(text) =>
+                                actions.renameObligation(
+                                  obligation.id,
+                                  text,
+                                )
+                              }
+                              returnKeyType="done"
+                              onSubmitEditing={() => Keyboard.dismiss()}
+                            />
 
-                        <Input
-                          variant="amount"
-                          label="Nominal bulanan"
-                          value={obligation.amountCents}
-                          onValueChange={(cents) =>
-                            actions.setObligationAmount(obligation.id, cents)
-                          }
-                        />
+                            <Input
+                              variant="amount"
+                              label="Nominal bulanan"
+                              value={obligation.amountCents}
+                              onValueChange={(cents) =>
+                                actions.setObligationAmount(
+                                  obligation.id,
+                                  cents,
+                                )
+                              }
+                            />
+
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onPress={() => {
+                                Keyboard.dismiss();
+                                setEditingObligationId(null);
+                              }}
+                            >
+                              Selesai
+                            </Button>
+                          </View>
+                        ) : null}
                       </View>
                     );
                   })}
@@ -515,8 +592,8 @@ export default function OnboardingRoute() {
           )}
 
           <StepActions
-            onBack={() => setStep(2)}
-            onNext={() => setStep(4)}
+            onBack={() => goToStep(2)}
+            onNext={() => goToStep(4)}
             disabled={!canContinue}
           />
         </View>
@@ -524,7 +601,7 @@ export default function OnboardingRoute() {
 
       {step === 4 ? (
         <View className="gap-4">
-          <AppHeader title="Tabungan Bulanan" onBack={() => setStep(3)} />
+          <AppHeader title="Tabungan Bulanan" onBack={() => goToStep(3)} />
           <StepProgress
             step={4}
             total={TOTAL_STEPS}
@@ -602,8 +679,8 @@ export default function OnboardingRoute() {
           </Card>
 
           <StepActions
-            onBack={() => setStep(3)}
-            onNext={() => setStep(5)}
+            onBack={() => goToStep(3)}
+            onNext={() => goToStep(5)}
             disabled={!canContinue}
           />
         </View>
@@ -611,7 +688,7 @@ export default function OnboardingRoute() {
 
       {step === 5 ? (
         <View className="gap-4">
-          <AppHeader title="Buat Akun" onBack={() => setStep(4)} />
+          <AppHeader title="Buat Akun" onBack={() => goToStep(4)} />
           <StepProgress
             step={5}
             total={TOTAL_STEPS}
@@ -753,7 +830,7 @@ export default function OnboardingRoute() {
           </Card>
 
           <StepActions
-            onBack={() => setStep(4)}
+            onBack={() => goToStep(4)}
             onNext={handleCreateAccount}
             nextLabel="Buat Akun"
             disabled={!canContinue}

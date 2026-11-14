@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export type ScreenProps = {
@@ -18,15 +23,25 @@ export function Screen({ children, scroll = true, className }: ScreenProps) {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-      <View className={classes}>
-        {scroll ? (
-          <ScrollView contentContainerClassName="gap-6 p-5">
-            {children}
-          </ScrollView>
-        ) : (
-          children
-        )}
-      </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "android" ? "padding" : undefined}
+      >
+        <View className={classes}>
+          {scroll ? (
+            <ScrollView
+              contentContainerClassName="gap-6 p-5"
+              automaticallyAdjustKeyboardInsets
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            children
+          )}
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

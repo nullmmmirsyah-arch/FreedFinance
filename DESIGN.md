@@ -133,7 +133,7 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 
 | Komponen | Prop inti | Contoh |
 |---|---|---|
-| `Screen` | `scroll?`, `className?` | `<Screen>…</Screen>` |
+| `Screen` | `scroll?`, `className?` (menangani keyboard + dismiss-on-drag) | `<Screen>…</Screen>` |
 | `AppHeader` | `title`, `onBack?`, `backLabel?` | `<AppHeader title="Kewajiban" onBack={prev} />` |
 | `StepProgress` | `step`, `total`, `tone?` | `<StepProgress step={3} total={6} />` |
 | `AppText` | `variant`, `tone`, `tabular` | `<AppText variant="heading" tabular>` |
@@ -157,6 +157,22 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 `435_000_000`). Format hanya di layer UI lewat `src/utils/currency.ts`
 (`formatIDR`, `formatIDRCompact`, `parseIDRToCents`, `formatIDRInput`).
 `ProgressBar.value` adalah persen, bukan uang.
+
+**Kontrak keyboard:** `Screen` adalah satu-satunya tempat keyboard ditangani.
+Ia membungkus isi dengan `KeyboardAvoidingView` (`behavior="padding"` di Android
+karena Expo berjalan edge-to-edge) dan memberi `ScrollView`
+`automaticallyAdjustKeyboardInsets` (iOS), `keyboardShouldPersistTaps="handled"`
+(tombol tetap bisa ditekan saat keyboard terbuka), dan
+`keyboardDismissMode="on-drag"` (geser untuk menutup). Layar **tidak** boleh
+menambah `KeyboardAvoidingView` sendiri; kalau sebuah layar butuh perilaku lain,
+perluas `Screen`, bukan menduplikasinya.
+
+**Pola edit inline (form panjang):** satu baris ringkas per entitas (ikon, nama,
+nominal tabular) yang membuka editor hanya untuk baris aktif, dengan tombol
+"Selesai" yang menutup editor sekaligus `Keyboard.dismiss()`. Alasannya: form
+yang selalu terbuka penuh membuat kolom di bawah tertutup keyboard dan
+memaksa pengguna menggulir jauh. Navigasi antar langkah selalu memanggil
+`Keyboard.dismiss()`.
 
 ## 8. Lima larangan
 
