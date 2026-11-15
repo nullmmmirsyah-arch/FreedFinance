@@ -408,7 +408,7 @@ export default function OnboardingRoute() {
           <View className="flex-row flex-wrap gap-2">
             {OBLIGATION_PRESETS.map((preset) => {
               const selected = draft.obligations.some(
-                (obligation) => obligation.id === preset.id,
+                (obligation) => obligation.presetId === preset.id,
               );
               const Icon = presetIcon(preset.id);
 
@@ -451,7 +451,7 @@ export default function OnboardingRoute() {
                   </AppText>
 
                   {draft.obligations.map((obligation) => {
-                    const Icon = presetIcon(obligation.id);
+                    const Icon = presetIcon(obligation.presetId);
                     const displayName =
                       obligation.label.trim() || "Kewajiban";
                     const isEditing =
@@ -516,7 +516,7 @@ export default function OnboardingRoute() {
                             accessibilityLabel={`Hapus ${displayName}`}
                             onPress={() => {
                               setEditingObligationId(null);
-                              actions.toggleObligation(obligation);
+                              actions.removeObligation(obligation.id);
                             }}
                           />
                         </Pressable>

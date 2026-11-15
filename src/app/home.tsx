@@ -151,7 +151,7 @@ export default function HomeRoute() {
           {draft.obligations.length > 0 ? (
             <View className="gap-2">
               {draft.obligations.map((obligation) => {
-                const Icon = presetIcon(obligation.id);
+                const Icon = presetIcon(obligation.presetId);
 
                 return (
                   <View

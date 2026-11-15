@@ -22,6 +22,6 @@ export const PRESET_ICONS: Record<string, LucideIcon> = {
   pendidikan: GraduationCap,
 };
 
-export function presetIcon(id: string): LucideIcon {
-  return PRESET_ICONS[id] ?? ReceiptText;
+export function presetIcon(id: string | null): LucideIcon {
+  return (id !== null ? PRESET_ICONS[id] : undefined) ?? ReceiptText;
 }

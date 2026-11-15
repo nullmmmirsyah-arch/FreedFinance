@@ -20,6 +20,9 @@ import type {
 export type MockActions = {
   setIncome(cents: Cents): void;
   toggleObligation(preset: ObligationPreset): void;
+  duplicateObligation(id: string): string | null;
+  addCustomObligation(): string;
+  removeObligation(id: string): void;
   setSavings(cents: Cents): void;
   renameObligation(id: string, label: string): void;
   setObligationAmount(id: string, cents: Cents): void;
@@ -64,6 +67,9 @@ export function useMockActions(): MockActions {
     () => ({
       setIncome: store.setIncome,
       toggleObligation: store.toggleObligation,
+      duplicateObligation: store.duplicateObligation,
+      addCustomObligation: store.addCustomObligation,
+      removeObligation: store.removeObligation,
       setSavings: store.setSavings,
       renameObligation: store.renameObligation,
       setObligationAmount: store.setObligationAmount,

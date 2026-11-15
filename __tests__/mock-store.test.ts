@@ -7,6 +7,7 @@ import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
 
 const listrik = OBLIGATION_PRESETS[0];
 const internet = OBLIGATION_PRESETS[2];
+const cicilan = OBLIGATION_PRESETS[5];
 let store = createMockConvexStore();
 
 beforeEach(() => {
@@ -43,7 +44,10 @@ test("notifies subscribers and stops after unsubscribe", () => {
 
 test("toggling a preset adds then removes it", () => {
   store.toggleObligation(listrik);
-  assert.deepEqual(store.getSnapshot().draft.obligations, [listrik]);
+  const added = store.getSnapshot().draft.obligations;
+  assert.equal(added.length, 1);
+  assert.equal(added[0].label, "Listrik");
+  assert.equal(added[0].presetId, "listrik");
   store.toggleObligation(listrik);
   assert.deepEqual(store.getSnapshot().draft.obligations, []);
 });
@@ -127,7 +131,8 @@ test("resetOnboarding clears account and draft", () => {
 test("renameObligation trims the label and keeps the amount", () => {
   store.setIncome(100_000_000);
   store.toggleObligation(listrik);
-  store.renameObligation(listrik.id, "  Listrik Rumah  ");
+  const [added] = store.getSnapshot().draft.obligations;
+  store.renameObligation(added.id, "  Listrik Rumah  ");
   const [obligation] = store.getSnapshot().draft.obligations;
   assert.equal(obligation.label, "Listrik Rumah");
   assert.equal(obligation.amountCents, listrik.amountCents);
@@ -135,22 +140,25 @@ test("renameObligation trims the label and keeps the amount", () => {
 
 test("renameObligation allows an empty label", () => {
   store.toggleObligation(listrik);
-  store.renameObligation(listrik.id, "   ");
+  const id = store.getSnapshot().draft.obligations[0].id;
+  store.renameObligation(id, "   ");
   assert.equal(store.getSnapshot().draft.obligations[0].label, "");
 });
 
 test("setObligationAmount updates the total and free spending", () => {
   store.setIncome(50_000_000);
   store.toggleObligation(listrik);
-  store.setObligationAmount(listrik.id, 0);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  store.setObligationAmount(id, 0);
   assert.equal(store.getSnapshot().draft.obligations[0].amountCents, 0);
   assert.equal(calculateFreeSpending(store.getSnapshot().draft), 50_000_000);
 });
 
 test("setObligationAmount rejects float and negative", () => {
   store.toggleObligation(listrik);
-  assert.throws(() => store.setObligationAmount(listrik.id, 10.5), RangeError);
-  assert.throws(() => store.setObligationAmount(listrik.id, -1), RangeError);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  assert.throws(() => store.setObligationAmount(id, 10.5), RangeError);
+  assert.throws(() => store.setObligationAmount(id, -1), RangeError);
 });
 
 test("unknown obligation id is a no-op without notifying", () => {
@@ -165,11 +173,106 @@ test("unknown obligation id is a no-op without notifying", () => {
 
 test("re-adding a preset restores its defaults", () => {
   store.toggleObligation(listrik);
-  store.renameObligation(listrik.id, "Listrik Rumah");
-  store.setObligationAmount(listrik.id, 1_000);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  store.renameObligation(id, "Listrik Rumah");
+  store.setObligationAmount(id, 1_000);
   store.toggleObligation(listrik);
   store.toggleObligation(listrik);
   const [obligation] = store.getSnapshot().draft.obligations;
   assert.equal(obligation.label, "Listrik");
   assert.equal(obligation.amountCents, listrik.amountCents);
+});
+
+test("duplicating a preset row keeps two rows with unique ids", () => {
+  store.toggleObligation(cicilan);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.duplicateObligation(sourceId);
+  const rows = store.getSnapshot().draft.obligations;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].label, "Cicilan");
+  assert.equal(rows[1].label, "Cicilan");
+  assert.notEqual(rows[0].id, rows[1].id);
+  assert.deepEqual(
+    rows.map((row) => row.presetId),
+    ["cicilan", "cicilan"],
+  );
+});
+
+test("toggling a duplicated preset removes only the last row", () => {
+  store.toggleObligation(cicilan);
+  const firstId = store.getSnapshot().draft.obligations[0].id;
+  store.setObligationAmount(firstId, 99_900);
+  store.duplicateObligation(firstId);
+  assert.equal(store.getSnapshot().draft.obligations.length, 2);
+  store.toggleObligation(cicilan);
+  const rows = store.getSnapshot().draft.obligations;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, firstId);
+  assert.equal(rows[0].amountCents, 99_900);
+});
+
+test("removeObligation deletes only the given row", () => {
+  store.toggleObligation(cicilan);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.duplicateObligation(sourceId);
+  const [first, second] = store.getSnapshot().draft.obligations;
+  store.removeObligation(first.id);
+  const rows = store.getSnapshot().draft.obligations;
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    [second.id],
+  );
+});
+
+test("duplicateObligation copies label and amount right after the source", () => {
+  store.toggleObligation(listrik);
+  store.toggleObligation(internet);
+  const [listrikRow, internetRow] = store.getSnapshot().draft.obligations;
+  store.renameObligation(listrikRow.id, "Listrik Rumah");
+  const newId = store.duplicateObligation(listrikRow.id);
+  const rows = store.getSnapshot().draft.obligations;
+  assert.equal(rows.length, 3);
+  assert.equal(rows[1].id, newId);
+  assert.equal(rows[1].label, "Listrik Rumah");
+  assert.equal(rows[1].amountCents, listrik.amountCents);
+  assert.equal(rows[1].presetId, "listrik");
+  assert.equal(rows[2].id, internetRow.id);
+});
+
+test("duplicateObligation returns null for an unknown id", () => {
+  let calls = 0;
+  store.subscribe(() => {
+    calls += 1;
+  });
+  assert.equal(store.duplicateObligation("missing"), null);
+  assert.equal(calls, 0);
+});
+
+test("addCustomObligation creates an unnamed zero row", () => {
+  const id = store.addCustomObligation();
+  const [row] = store.getSnapshot().draft.obligations;
+  assert.equal(row.id, id);
+  assert.equal(row.presetId, null);
+  assert.equal(row.label, "");
+  assert.equal(row.amountCents, 0);
+});
+
+test("duplicated rows both count toward free spending", () => {
+  store.setIncome(100_000_000);
+  store.toggleObligation(cicilan);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.duplicateObligation(sourceId);
+  assert.equal(calculateFreeSpending(store.getSnapshot().draft), -140_000_000);
+});
+
+test("renameObligation only touches one instance", () => {
+  store.toggleObligation(cicilan);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.duplicateObligation(sourceId);
+  const [first, second] = store.getSnapshot().draft.obligations;
+  store.renameObligation(first.id, "Cicilan Motor");
+  const rows = store.getSnapshot().draft.obligations;
+  assert.equal(rows[0].label, "Cicilan Motor");
+  assert.equal(rows[1].label, "Cicilan");
+  assert.equal(rows[1].id, second.id);
 });

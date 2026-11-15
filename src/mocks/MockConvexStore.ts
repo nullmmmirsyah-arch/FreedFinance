@@ -11,6 +11,9 @@ export type MockConvexStore = {
   subscribe(listener: () => void): () => void;
   setIncome(cents: Cents): void;
   toggleObligation(preset: ObligationPreset): void;
+  duplicateObligation(id: string): string | null;
+  addCustomObligation(): string;
+  removeObligation(id: string): void;
   setSavings(cents: Cents): void;
   renameObligation(id: string, label: string): void;
   setObligationAmount(id: string, cents: Cents): void;
@@ -26,6 +29,11 @@ function assertCents(cents: number): void {
   if (!Number.isInteger(cents)) {
     throw new RangeError("Money must be an integer number of cents.");
   }
+}
+
+function nextObligationId(): string {
+  sequence += 1;
+  return `obl_${sequence}`;
 }
 
 function initialState(): MockState {
@@ -78,18 +86,88 @@ export function createMockConvexStore(): MockConvexStore {
 
     toggleObligation(preset) {
       assertCents(preset.amountCents);
-      const isSelected = state.draft.obligations.some(
-        (obligation) => obligation.id === preset.id,
+      const lastIndex = state.draft.obligations.findLastIndex(
+        (obligation) => obligation.presetId === preset.id,
       );
-      const obligations = isSelected
-        ? state.draft.obligations.filter(
-            (obligation) => obligation.id !== preset.id,
-          )
-        : [...state.draft.obligations, preset];
+      const obligations =
+        lastIndex === -1
+          ? [
+              ...state.draft.obligations,
+              {
+                id: nextObligationId(),
+                presetId: preset.id,
+                label: preset.label,
+                amountCents: preset.amountCents,
+              },
+            ]
+          : state.draft.obligations.filter(
+              (_, index) => index !== lastIndex,
+            );
 
       setState({
         ...state,
         draft: { ...state.draft, obligations },
+      });
+    },
+
+    duplicateObligation(id) {
+      const index = state.draft.obligations.findIndex(
+        (obligation) => obligation.id === id,
+      );
+
+      if (index === -1) {
+        return null;
+      }
+
+      const newId = nextObligationId();
+      const obligations = [...state.draft.obligations];
+      obligations.splice(index + 1, 0, {
+        ...obligations[index],
+        id: newId,
+      });
+
+      setState({
+        ...state,
+        draft: { ...state.draft, obligations },
+      });
+
+      return newId;
+    },
+
+    addCustomObligation() {
+      const id = nextObligationId();
+
+      setState({
+        ...state,
+        draft: {
+          ...state.draft,
+          obligations: [
+            ...state.draft.obligations,
+            { id, presetId: null, label: "", amountCents: 0 },
+          ],
+        },
+      });
+
+      return id;
+    },
+
+    removeObligation(id) {
+      const exists = state.draft.obligations.some(
+        (obligation) => obligation.id === id,
+      );
+
+      if (!exists) {
+        return;
+      }
+
+      setState({
+        ...state,
+        draft: {
+          ...state.draft,
+          obligations: state.draft.obligations.filter(
+            (obligation) => obligation.id !== id,
+          ),
+        },
       });
     },
 

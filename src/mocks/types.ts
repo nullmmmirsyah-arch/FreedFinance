@@ -2,11 +2,16 @@ export type Cents = number;
 
 export type Obligation = {
   id: string;
+  presetId: string | null;
   label: string;
   amountCents: Cents;
 };
 
-export type ObligationPreset = Obligation;
+export type ObligationPreset = {
+  id: string;
+  label: string;
+  amountCents: Cents;
+};
 
 export type OnboardingDraft = {
   incomeCents: Cents;
