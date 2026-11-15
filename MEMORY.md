@@ -5,7 +5,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 ## Status
 
 - Expo SDK 58 app (RN 0.88.1, React 19.3.0) using Expo Router with the `src/app` root.
-- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` adalah gate mock auth/onboarding; living style guide ada di `src/app/styleguide.tsx`.
+- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` adalah gate sesi Clerk/onboarding; auth memakai Clerk (`useAuthUser`), onboarding masih memakai `src/mocks` (Convex). Living style guide ada di `src/app/styleguide.tsx`.
 - Guardrails: `DESIGN.md` (rules), `AGENTS.md` §Design System (contract), `npm run check:design` (R1–R5).
 
 ## 2026-11-11 — NativeWind v5 setup (wiring only)
@@ -163,8 +163,48 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 70/70 test PASS termasuk dua test regresi spasi nama kewajiban, `tsc --noEmit` bersih); `expo export --platform web` sukses. Uji klik manual belum dijalankan (tidak ada browser/device di sesi ini).
 
+## 2026-11-15 - Clerk auth sungguhan (login, daftar, Google)
+
+**Goal:** mengganti mock login dengan Clerk. Mock auth dihapus; sesi Clerk jadi satu-satunya identitas yang dikenal aplikasi.
+
+**Dependency baru:** `expo-secure-store@~58.0.3` + `expo-auth-session@~58.0.18` (peer `@clerk/expo`, dipasang lewat `npx expo install`). `app.json` **tidak** berubah: `npx expo install` sempat menambahkan plugin `expo-secure-store` otomatis dan baris itu dicabut lagi, karena `scheme: "freedfinance"` sudah ada dan native Google SDK tidak dipakai.
+
+**File baru:**
+- `src/hooks/useAuthUser.ts` — satu-satunya jembatan ke Clerk: `isLoaded`, `isSignedIn`, `email`, `displayName`, `signOut`. `index`, `home`, `onboarding` tidak lagi memanggil `useAuth`/`useUser` langsung.
+- `src/hooks/useGoogleSignIn.ts` — `useSSO()` dari `@clerk/expo/experimental` (Core 3). Hook itu sudah `finalize()`/`setActive()` sendiri, jadi hook ini **tidak** memanggil `setActive`. Browser dihangatkan di Android (`warmUpAsync`/`coolDownAsync`).
+- `src/utils/authErrors.ts` — `getClerkErrorCode` + `describeAuthError`: 9 kode Clerk → pesan Indonesia, fallback "Terjadi kesalahan. Coba lagi." Tanpa import Clerk, jadi bisa diuji `node --test`.
+- `src/components/ui/Divider.tsx`, `src/components/ui/GoogleMark.tsx` (glyph "G" monokrom via `react-native-svg`, warna dari token `foreground`).
+- `src/app/sign-up.tsx` — Nama/Email/Password → kode email → `finalize()`.
+- `__tests__/auth-errors.test.ts` — 12 test.
+
+**Layar:**
+- `src/app/login.tsx` — tombol Google (`Button variant="surface" leading={<GoogleMark />}`) → `Divider label="atau"` → email + password → Masuk → link Daftar. `signIn.password()`; `status === "complete"` → `finalize()`; `needs_client_trust` (Device Trust aktif) atau `needs_second_factor` dengan `email_code` → langkah kode email (`mfa.sendEmailCode` → `mfa.verifyEmailCode`) dengan Kirim ulang / Mulai ulang (`signIn.reset()`). Banner kredensial mock, tombol "Gunakan", dan "Reset Auth (dev)" hilang.
+- `src/app/home.tsx` — email dari `useAuthUser()`; `signOut` async lalu `/login`; tombol Reset Auth dihapus, Reset Onboarding tetap.
+- `src/app/_layout.tsx` — `MockAuthProvider` dicabut, sisa `ClerkProvider` → `MockConvexProvider` → `Stack`.
+- `src/app/index.tsx` — gate: `!isLoaded` → `null`, `!isSignedIn` → `/login`, lalu cek `account`.
+- `src/app/onboarding.tsx` — `ownerEmail` dari `useAuthUser().email`.
+
+**Dihapus:** `src/mocks/MockAuthProvider.tsx`, `src/mocks/mockAuth.ts`, `__tests__/mock-auth.test.ts`; `scripts.test` tidak lagi memuatnya. `src/mocks/README.md` kini hanya peta swap Convex.
+
+**Konfigurasi Clerk (instance development `ins_3M8Hc5Gn6ZNWXQPBipQFfdfWtp9`, via MCP):**
+- `user_model.first_name`: `enabled` + `required` = true (sebelumnya mati, jadi input Nama tidak akan tersimpan).
+- `auth_password.min_length`: 15 → 8.
+- Redirect URL `freedfinance://sso-callback` di-allowlist (sebelumnya kosong).
+- Tidak ada perubahan Google connection (sudah aktif) dan tidak ada perubahan `auth_email.sign_in_strategies`.
+
+**Keputusan yang mengikat:**
+- `redirectUrl` native memakai `AuthSession.makeRedirectUri({ path: "sso-callback" })`, bukan `scheme: "freedfinance"` hardcoded — hasilnya sama di build standalone, tapi tetap jalan di Expo Go (`exp://`).
+- `GoogleMark` hanya punya prop `size`; `className` tidak diekspos karena `react-native-svg` tidak memproses className NativeWind.
+- Status sign-in yang tidak dikenali menampilkan "Masuk belum selesai. Coba lagi.", bukan pesan kredensial salah.
+
+**Risiko yang belum tertutup:** `/v1/environment` versi publik masih melaporkan `password.first_factors: []`. Kalau `signIn.password()` ditolak `strategy_not_allowed` saat uji nyata, nyalakan password sebagai first factor di dashboard Clerk — jangan diganti alur kode email.
+
+**Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 77/77 test PASS termasuk 12 test `auth-errors`, `tsc --noEmit` bersih); `expo export --platform web` dan `--platform ios` sukses (`/login`, `/sign-up` ter-bundle). **Belum diuji manual:** daftar + kode email, login password di sesi baru, login Google, reload tetap login, Keluar kembali ke `/login`.
+
+**Spec/plan:** `docs/superpowers/specs/2026-11-15-clerk-auth-design.md`, `docs/superpowers/plans/2026-11-15-clerk-auth.md`.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
-- Ganti `src/mocks/**` dengan Clerk + Convex memakai peta di `src/mocks/README.md`.
+- Ganti `src/mocks/**` (tinggal Convex) dengan Convex asli memakai peta di `src/mocks/README.md`.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.
