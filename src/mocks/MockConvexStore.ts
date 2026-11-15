@@ -190,7 +190,7 @@ export function createMockConvexStore(): MockConvexStore {
 
       const obligations = state.draft.obligations.map((obligation) =>
         obligation.id === id
-          ? { ...obligation, label: label.trim() }
+          ? { ...obligation, label }
           : obligation,
       );
 

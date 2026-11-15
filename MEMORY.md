@@ -148,6 +148,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 - `addCustomObligation(): string` — baris `presetId: null`, `label: ""`, nominal 0.
 - `removeObligation(id)` — hapus satu baris per id; no-op tanpa `setState` kalau tidak ada. Tombol ✕ memakai ini (dulu mengirim objek baris ke `toggleObligation`).
 - `renameObligation` / `setObligationAmount` tidak berubah, sekarang selalu mengenai satu instance.
+- **Fix (bug spasi):** `renameObligation` menyimpan label **apa adanya** (tidak lagi `label.trim()`). Input nama itu controlled, jadi trim di store membuat tiap spasi yang diketik langsung hilang (kursor balik) — spasi di tengah hanya "berhasil" lewat paste. Pemangkasan spasi sekarang hanya di lapisan tampilan (`label.trim() || "Kewajiban"`), sama seperti pola `completeOnboarding` yang men-trim saat nilai dipakai, bukan saat diketik.
 
 **UI:**
 - `Chip` dapat prop `count?: number` → `×N` tabular hanya saat N > 1 (tidak ada token baru).
@@ -160,7 +161,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Spec/plan:** `docs/superpowers/specs/2026-11-15-obligation-instances-design.md`, `docs/superpowers/plans/2026-11-15-obligation-instances.md`.
 
-**Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 69/69 test PASS, `tsc --noEmit` bersih); `expo export --platform web` sukses. Uji klik manual belum dijalankan (tidak ada browser/device di sesi ini).
+**Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 70/70 test PASS termasuk dua test regresi spasi nama kewajiban, `tsc --noEmit` bersih); `expo export --platform web` sukses. Uji klik manual belum dijalankan (tidak ada browser/device di sesi ini).
 
 ## Next up
 

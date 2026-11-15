@@ -128,21 +128,28 @@ test("resetOnboarding clears account and draft", () => {
   assert.equal(state.draft.savingsCents, 0);
 });
 
-test("renameObligation trims the label and keeps the amount", () => {
+test("renameObligation keeps the label exactly as typed", () => {
   store.setIncome(100_000_000);
   store.toggleObligation(listrik);
   const [added] = store.getSnapshot().draft.obligations;
   store.renameObligation(added.id, "  Listrik Rumah  ");
   const [obligation] = store.getSnapshot().draft.obligations;
-  assert.equal(obligation.label, "Listrik Rumah");
+  assert.equal(obligation.label, "  Listrik Rumah  ");
   assert.equal(obligation.amountCents, listrik.amountCents);
 });
 
-test("renameObligation allows an empty label", () => {
+test("typing a trailing space in a name is preserved", () => {
+  store.toggleObligation(listrik);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  store.renameObligation(id, "Listrik ");
+  assert.equal(store.getSnapshot().draft.obligations[0].label, "Listrik ");
+});
+
+test("renameObligation allows a blank label", () => {
   store.toggleObligation(listrik);
   const id = store.getSnapshot().draft.obligations[0].id;
   store.renameObligation(id, "   ");
-  assert.equal(store.getSnapshot().draft.obligations[0].label, "");
+  assert.equal(store.getSnapshot().draft.obligations[0].label, "   ");
 });
 
 test("setObligationAmount updates the total and free spending", () => {
