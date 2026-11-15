@@ -1,3 +1,4 @@
+import { useSignIn } from "@clerk/expo";
 import { router } from "expo-router";
 import {
   ArrowRight,
@@ -6,7 +7,6 @@ import {
   Leaf,
   Lock,
   Mail,
-  RotateCcw,
   ShieldCheck,
 } from "lucide-react-native";
 import { useState } from "react";
@@ -17,43 +17,141 @@ import {
   Badge,
   Button,
   Card,
+  Divider,
+  GoogleMark,
   IconTile,
   Input,
   Screen,
   StatusBanner,
 } from "@/components/ui";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { useMockAuth } from "@/mocks/MockAuthProvider";
+import { describeAuthError } from "@/utils/authErrors";
 
-const MOCK_EMAIL = "test@freedfinance.com";
-const MOCK_PASSWORD = "password123";
+const UNEXPECTED_STATUS = "Masuk belum selesai. Coba lagi.";
 
 export default function LoginRoute() {
-  const { signIn, resetAuth } = useMockAuth();
+  const { signIn, fetchStatus } = useSignIn();
+  const {
+    signInWithGoogle,
+    pending: googlePending,
+    error: googleError,
+  } = useGoogleSignIn();
   const colors = useThemeColors();
+  const [step, setStep] = useState<"form" | "device">("form");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
+  const loading = fetchStatus === "fetching";
   const canSubmit = email.trim().length > 0 && password.length > 0;
+  const canVerify = code.trim().length > 0;
+  const banner = error ?? googleError;
 
-  function handleSubmit() {
-    const result = signIn(email, password);
+  async function requestDeviceCode() {
+    const { error: sendError } = await signIn.mfa.sendEmailCode();
 
-    if (result.ok) {
+    if (sendError) {
+      setError(describeAuthError(sendError));
+      return false;
+    }
+
+    return true;
+  }
+
+  async function handleSubmit() {
+    setError(null);
+    setInfo(null);
+
+    const { error: signInError } = await signIn.password({
+      emailAddress: email.trim(),
+      password,
+    });
+
+    if (signInError) {
+      setError(describeAuthError(signInError));
+      return;
+    }
+
+    if (signIn.status === "complete") {
+      await signIn.finalize();
       router.replace("/");
       return;
     }
 
-    setError(result.error);
+    if (signIn.status === "needs_client_trust") {
+      if (await requestDeviceCode()) {
+        setCode("");
+        setStep("device");
+      }
+      return;
+    }
+
+    if (signIn.status === "needs_second_factor") {
+      const supportsEmailCode = signIn.supportedSecondFactors.some(
+        (factor) => factor.strategy === "email_code",
+      );
+
+      if (supportsEmailCode) {
+        if (await requestDeviceCode()) {
+          setCode("");
+          setStep("device");
+        }
+        return;
+      }
+    }
+
+    setError(UNEXPECTED_STATUS);
   }
 
-  function handleResetAuth() {
-    resetAuth();
-    setEmail("");
-    setPassword("");
+  async function handleVerify() {
     setError(null);
+    setInfo(null);
+
+    const { error: verifyError } = await signIn.mfa.verifyEmailCode({
+      code: code.trim(),
+    });
+
+    if (verifyError) {
+      setError(describeAuthError(verifyError));
+      return;
+    }
+
+    if (signIn.status === "complete") {
+      await signIn.finalize();
+      router.replace("/");
+      return;
+    }
+
+    setError(UNEXPECTED_STATUS);
+  }
+
+  async function handleResendCode() {
+    setError(null);
+    setInfo(null);
+
+    if (await requestDeviceCode()) {
+      setInfo("Kode baru sudah dikirim ke email Anda.");
+    }
+  }
+
+  async function handleRestart() {
+    setError(null);
+    setInfo(null);
+    setCode("");
+    await signIn.reset();
+    setStep("form");
+  }
+
+  async function handleGoogle() {
+    const signedIn = await signInWithGoogle();
+
+    if (signedIn) {
+      router.replace("/");
+    }
   }
 
   return (
@@ -67,101 +165,134 @@ export default function LoginRoute() {
         </AppText>
       </View>
 
-      <Card variant="elevated">
-        <View className="gap-4">
-          <StatusBanner tone="info" title="Akses Cepat Pengujian">
-            {`Kredensial mock: ${MOCK_EMAIL} / ${MOCK_PASSWORD}`}
-          </StatusBanner>
+      {step === "device" ? (
+        <Card variant="elevated">
+          <View className="gap-4">
+            <View className="gap-1">
+              <AppText variant="title">Verifikasi perangkat</AppText>
+              <AppText variant="caption" tone="muted">
+                {`Kami mengirim kode ke ${email.trim()}. Masukkan kodenya untuk melanjutkan di perangkat ini.`}
+              </AppText>
+            </View>
 
-          <View className="gap-1.5">
             <Input
-              label="Email"
-              placeholder="nama@email.com"
-              leadingIcon={Mail}
-              value={email}
+              label="Kode verifikasi"
+              placeholder="123456"
+              value={code}
               onChangeText={(text) => {
-                setEmail(text);
+                setCode(text);
                 setError(null);
               }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
             />
-            <View className="flex-row items-center justify-between gap-2">
-              <AppText variant="caption" tone="muted" className="flex-1">
-                Kredensial pengujian
-              </AppText>
+
+            {banner ? <StatusBanner tone="warning">{banner}</StatusBanner> : null}
+            {info ? <StatusBanner tone="success">{info}</StatusBanner> : null}
+
+            <Button
+              fullWidth
+              loading={loading}
+              disabled={!canVerify}
+              iconRight={ArrowRight}
+              onPress={handleVerify}
+            >
+              Verifikasi
+            </Button>
+
+            <Button
+              variant="ghost"
+              fullWidth
+              disabled={loading}
+              onPress={handleResendCode}
+            >
+              Kirim ulang kode
+            </Button>
+            <Button
+              variant="ghost"
+              fullWidth
+              disabled={loading}
+              onPress={handleRestart}
+            >
+              Mulai ulang
+            </Button>
+          </View>
+        </Card>
+      ) : (
+        <>
+          <Card variant="elevated">
+            <View className="gap-4">
               <Button
-                variant="ghost"
-                size="sm"
-                onPress={() => {
-                  setEmail(MOCK_EMAIL);
+                variant="surface"
+                fullWidth
+                leading={<GoogleMark />}
+                loading={googlePending}
+                onPress={handleGoogle}
+              >
+                Masuk dengan Google
+              </Button>
+
+              <Divider label="atau" />
+
+              <Input
+                label="Email"
+                placeholder="nama@email.com"
+                leadingIcon={Mail}
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
                   setError(null);
                 }}
-              >
-                Gunakan
-              </Button>
-            </View>
-          </View>
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+              />
 
-          <View className="gap-1.5">
-            <Input
-              label="Password"
-              placeholder="••••••••"
-              leadingIcon={Lock}
-              trailingIcon={showPassword ? EyeOff : Eye}
-              trailingLabel={
-                showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"
-              }
-              onTrailingPress={() => setShowPassword((current) => !current)}
-              value={password}
-              onChangeText={(text) => {
-                setPassword(text);
-                setError(null);
-              }}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoComplete="current-password"
-            />
-            <View className="flex-row items-center justify-between gap-2">
-              <AppText variant="caption" tone="muted" className="flex-1">
-                Kredensial pengujian
-              </AppText>
-              <Button
-                variant="ghost"
-                size="sm"
-                onPress={() => {
-                  setPassword(MOCK_PASSWORD);
+              <Input
+                label="Password"
+                placeholder="••••••••"
+                leadingIcon={Lock}
+                trailingIcon={showPassword ? EyeOff : Eye}
+                trailingLabel={
+                  showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"
+                }
+                onTrailingPress={() => setShowPassword((current) => !current)}
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
                   setError(null);
                 }}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoComplete="current-password"
+              />
+
+              {banner ? (
+                <StatusBanner tone="warning">{banner}</StatusBanner>
+              ) : null}
+
+              <Button
+                fullWidth
+                loading={loading}
+                disabled={!canSubmit}
+                iconRight={ArrowRight}
+                onPress={handleSubmit}
               >
-                Gunakan
+                Masuk
               </Button>
             </View>
-          </View>
-
-          {error ? <StatusBanner tone="warning">{error}</StatusBanner> : null}
+          </Card>
 
           <Button
+            variant="ghost"
             fullWidth
-            disabled={!canSubmit}
-            iconRight={ArrowRight}
-            onPress={handleSubmit}
+            onPress={() => router.push("/sign-up")}
           >
-            Masuk
+            Belum punya akun? Daftar
           </Button>
-        </View>
-      </Card>
-
-      <Button
-        variant="ghost"
-        fullWidth
-        iconLeft={RotateCcw}
-        onPress={handleResetAuth}
-      >
-        Reset Auth (dev)
-      </Button>
+        </>
+      )}
 
       <View className="flex-row items-center justify-center gap-1.5">
         <ShieldCheck color={colors.primary} size={15} strokeWidth={2.2} />
