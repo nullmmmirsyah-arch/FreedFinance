@@ -136,6 +136,32 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi (2026-11-14):** `npm run verify` bersih (guard design PASS, 61/61 test PASS, `tsc` bersih). `expo export --platform web` sukses. Perilaku keyboard belum diuji di perangkat/simulator (tidak ada sesi device di sini).
 
+## 2026-11-15 - Kewajiban multi-instance + pos "Lainnya"
+
+**Masalah:** `Obligation.id` dulu **adalah** id preset, jadi dua "Cicilan" (motor + rumah) mustahil disimpan. Chip hanya bisa menandai satu baris per preset.
+
+**Model (`src/mocks/types.ts`):** `Obligation` sekarang `{ id, presetId, label, amountCents }` — `id` instance unik (`obl_N`, dari `sequence`), `presetId` id preset atau `null` untuk pos kustom. `ObligationPreset` tidak lagi alias `Obligation`, jadi tidak ada lagi objek preset yang bocor ke state sebagai baris.
+
+**Aksi store baru (`src/mocks/MockConvexStore.ts` + `MockActions`):**
+- `toggleObligation(preset)` — semantik tumpuk: preset belum punya baris → tambah baris pertama; N baris → hapus **baris terakhir** grup preset itu (bukan semua). Dua tap berturut-turut netral (tambah lalu hapus).
+- `duplicateObligation(id): string | null` — salin `label` + `amountCents` apa adanya (tanpa penomoran), id baru, disisipkan tepat setelah sumber; `null` tanpa `setState` kalau id tidak ada.
+- `addCustomObligation(): string` — baris `presetId: null`, `label: ""`, nominal 0.
+- `removeObligation(id)` — hapus satu baris per id; no-op tanpa `setState` kalau tidak ada. Tombol ✕ memakai ini (dulu mengirim objek baris ke `toggleObligation`).
+- `renameObligation` / `setObligationAmount` tidak berubah, sekarang selalu mengenai satu instance.
+
+**UI:**
+- `Chip` dapat prop `count?: number` → `×N` tabular hanya saat N > 1 (tidak ada token baru).
+- Langkah 3: chip menghitung baris per `presetId` (`selected={count > 0}`, `count`), plus chip `+ Lainnya` (ikon `Plus`, `presetId: null`, editor langsung terbuka).
+- Editor baris kini punya dua tombol: **Duplikat** (menyalin baris, editor pindah ke baris baru) dan **Selesai**. Hint berubah jadi "Buka pos untuk mengubah, menduplikat, atau menghapus."
+- `presetIcon(id: string | null)` — `null` jatuh ke `ReceiptText`; onboarding & home membaca `obligation.presetId`, bukan `obligation.id`.
+- Baris kustom kosong tetap tampil "Kewajiban" (fallback lama).
+
+**Risiko yang diterima:** dua baris bisa tampil identik sampai dinamai (aman karena `id` unik), dan label aksesibilitas bisa kembar ("Hapus Cicilan"). Mitigasi: editor baris hasil duplikat langsung terbuka + hint.
+
+**Spec/plan:** `docs/superpowers/specs/2026-11-15-obligation-instances-design.md`, `docs/superpowers/plans/2026-11-15-obligation-instances.md`.
+
+**Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 69/69 test PASS, `tsc --noEmit` bersih); `expo export --platform web` sukses. Uji klik manual belum dijalankan (tidak ada browser/device di sesi ini).
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
