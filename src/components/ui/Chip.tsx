@@ -44,6 +44,7 @@ export type ChipProps = Omit<PressableProps, "children" | "disabled"> & {
   disabled?: boolean;
   icon?: LucideIcon;
   meta?: string;
+  count?: number;
   showCheck?: boolean;
   children: ReactNode;
 };
@@ -54,6 +55,7 @@ export function Chip({
   disabled = false,
   icon: Icon,
   meta,
+  count,
   showCheck = false,
   className,
   children,
@@ -93,6 +95,14 @@ export function Chip({
             numberOfLines={1}
           >
             {meta}
+          </Text>
+        ) : null}
+        {count !== undefined && count > 1 ? (
+          <Text
+            className={[textClasses, "tabular-nums text-xs"].join(" ")}
+            numberOfLines={1}
+          >
+            ×{count}
           </Text>
         ) : null}
         {showCheck && selected ? (

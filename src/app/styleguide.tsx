@@ -254,7 +254,14 @@ export default function Index() {
             Uang Bebas Pakai
           </Chip>
           <Chip disabled>Arsip</Chip>
-          <Chip tone="subtle" icon={Zap} meta="Rp 300rb" selected showCheck>
+          <Chip
+            tone="subtle"
+            icon={Zap}
+            meta="Rp 300rb"
+            count={3}
+            selected
+            showCheck
+          >
             Listrik
           </Chip>
           <Chip tone="subtle" icon={Leaf} meta="Rp 150rb">

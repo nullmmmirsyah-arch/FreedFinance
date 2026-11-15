@@ -142,7 +142,7 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 | `IconTile` | `icon`, `tone`: `sage`/`accent`/`neutral`, `size`: `sm`/`md`/`lg` | `<IconTile icon={Wallet} tone="sage" />` |
 | `Card` | `variant`: `default`/`elevated`/`highlight` | `<Card variant="highlight">…</Card>` |
 | `Badge` | `tone`: `safe`/`accent`/`neutral`/`danger`/`outline` | `<Badge tone="neutral">Rutin</Badge>` |
-| `Chip` | `selected`, `tone`: `solid`/`subtle`, `disabled`, `icon?`, `meta?`, `showCheck?` | `<Chip selected icon={Zap} meta="Rp 300rb">Listrik</Chip>` |
+| `Chip` | `selected`, `tone`: `solid`/`subtle`, `disabled`, `icon?`, `meta?`, `count?`, `showCheck?` | `<Chip selected icon={Zap} meta="Rp 300rb" count={3}>Listrik</Chip>` |
 | `Input` | `variant`: `text`/`amount`, `label`, `hint`, `error`, `leadingIcon`, `trailingIcon`, `size`, `onTrailingPress` | `<Input variant="amount" value={cents} onValueChange={setCents} />` |
 | `SegmentedControl` | `options`, `value`, `onChange` | `<SegmentedControl options={…} value={v} onChange={setV} />` |
 | `Stepper` | `value` (sen), `step`, `min`, `max`, `onChange` | `<Stepper value={v} step={500_000} min={0} max={100_000_000} onChange={setV} />` |
