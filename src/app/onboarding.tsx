@@ -10,6 +10,7 @@ import {
   Leaf,
   Mail,
   PiggyBank,
+  Plus,
   ReceiptText,
   RotateCcw,
   ShieldCheck,
@@ -407,16 +408,17 @@ export default function OnboardingRoute() {
 
           <View className="flex-row flex-wrap gap-2">
             {OBLIGATION_PRESETS.map((preset) => {
-              const selected = draft.obligations.some(
+              const count = draft.obligations.filter(
                 (obligation) => obligation.presetId === preset.id,
-              );
+              ).length;
               const Icon = presetIcon(preset.id);
 
               return (
                 <Chip
                   key={preset.id}
                   tone="subtle"
-                  selected={selected}
+                  selected={count > 0}
+                  count={count}
                   icon={Icon}
                   meta={formatIDRCompact(preset.amountCents)}
                   showCheck
@@ -426,6 +428,16 @@ export default function OnboardingRoute() {
                 </Chip>
               );
             })}
+            <Chip
+              tone="subtle"
+              icon={Plus}
+              onPress={() => {
+                const id = actions.addCustomObligation();
+                setEditingObligationId(id);
+              }}
+            >
+              Lainnya
+            </Chip>
           </View>
 
           <Card variant="elevated">
@@ -447,7 +459,7 @@ export default function OnboardingRoute() {
               {draft.obligations.length > 0 ? (
                 <View className="gap-3">
                   <AppText variant="caption" tone="muted">
-                    Ketuk salah satu pos untuk mengubah nama atau nominalnya.
+                    Buka pos untuk mengubah, menduplikat, atau menghapus.
                   </AppText>
 
                   {draft.obligations.map((obligation) => {
@@ -549,16 +561,36 @@ export default function OnboardingRoute() {
                               }
                             />
 
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onPress={() => {
-                                Keyboard.dismiss();
-                                setEditingObligationId(null);
-                              }}
-                            >
-                              Selesai
-                            </Button>
+                            <View className="flex-row gap-2">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                className="flex-1"
+                                accessibilityLabel={`Duplikat ${displayName}`}
+                                onPress={() => {
+                                  const newId =
+                                    actions.duplicateObligation(
+                                      obligation.id,
+                                    );
+                                  if (newId) {
+                                    setEditingObligationId(newId);
+                                  }
+                                }}
+                              >
+                                Duplikat
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                className="flex-1"
+                                onPress={() => {
+                                  Keyboard.dismiss();
+                                  setEditingObligationId(null);
+                                }}
+                              >
+                                Selesai
+                              </Button>
+                            </View>
                           </View>
                         ) : null}
                       </View>
