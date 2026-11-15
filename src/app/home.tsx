@@ -22,7 +22,7 @@ import {
   Screen,
 } from "@/components/ui";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { useMockAuth } from "@/mocks/MockAuthProvider";
+import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
   calculateFreeSpending,
@@ -31,7 +31,7 @@ import {
 import { formatIDR } from "@/utils/currency";
 
 export default function HomeRoute() {
-  const { user, signOut, resetAuth } = useMockAuth();
+  const { email, signOut } = useAuthUser();
   const { draft, account } = useMockState();
   const actions = useMockActions();
   const colors = useThemeColors();
@@ -39,19 +39,14 @@ export default function HomeRoute() {
   const freeSpending = calculateFreeSpending(draft);
   const isNegative = freeSpending < 0;
 
-  function handleSignOut() {
-    signOut();
+  async function handleSignOut() {
+    await signOut();
     router.replace("/login");
   }
 
   function handleResetOnboarding() {
     actions.resetOnboarding();
     router.replace("/onboarding");
-  }
-
-  function handleResetAuth() {
-    resetAuth();
-    router.replace("/login");
   }
 
   return (
@@ -65,7 +60,7 @@ export default function HomeRoute() {
             {account?.name ?? "Akun Utama"}
           </AppText>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
-            {user?.email ?? "Sesi mock"}
+            {email || "Akun"}
           </AppText>
         </View>
         <IconTile icon={UserRound} tone="accent" size="lg" />
@@ -199,9 +194,6 @@ export default function HomeRoute() {
           onPress={handleResetOnboarding}
         >
           Reset Onboarding (dev)
-        </Button>
-        <Button variant="ghost" fullWidth onPress={handleResetAuth}>
-          Reset Auth (dev)
         </Button>
       </View>
     </Screen>

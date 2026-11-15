@@ -1,11 +1,15 @@
 import { Redirect } from "expo-router";
 
-import { useMockAuth } from "@/mocks/MockAuthProvider";
+import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMockState } from "@/mocks/MockConvexProvider";
 
 export default function Index() {
-  const { isSignedIn } = useMockAuth();
+  const { isLoaded, isSignedIn } = useAuthUser();
   const { account } = useMockState();
+
+  if (!isLoaded) {
+    return null;
+  }
 
   if (!isSignedIn) {
     return <Redirect href="/login" />;

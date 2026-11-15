@@ -1,3 +1,5 @@
+import { ClerkProvider } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
 import "../../global.css";
 
 import {
@@ -13,8 +15,13 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
-import { MockAuthProvider } from "@/mocks/MockAuthProvider";
 import { MockConvexProvider } from "@/mocks/MockConvexProvider";
+
+const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
+
+if (!publishableKey) {
+  throw new Error("Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Add your key to .env.local.\nRun: 1) clerk auth login  2) clerk link  3) clerk env pull — then restart the dev server.");
+}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,11 +45,11 @@ export default function RootLayout() {
   }
 
   return (
-    <MockConvexProvider>
-      <MockAuthProvider>
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <MockConvexProvider>
         <StatusBar style="auto" />
         <Stack screenOptions={{ headerShown: false }} />
-      </MockAuthProvider>
-    </MockConvexProvider>
+      </MockConvexProvider>
+    </ClerkProvider>
   );
 }

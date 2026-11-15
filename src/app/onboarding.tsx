@@ -39,7 +39,7 @@ import {
   Stepper,
 } from "@/components/ui";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { useMockAuth } from "@/mocks/MockAuthProvider";
+import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
   calculateFreeSpending,
@@ -134,7 +134,7 @@ function StepActions({
 }
 
 export default function OnboardingRoute() {
-  const { user } = useMockAuth();
+  const { email } = useAuthUser();
   const { draft, account } = useMockState();
   const actions = useMockActions();
   const colors = useThemeColors();
@@ -167,7 +167,7 @@ export default function OnboardingRoute() {
 
     actions.completeOnboarding({
       name: accountName,
-      ownerEmail: user?.email ?? "",
+      ownerEmail: email,
     });
     goToStep(6);
   }
@@ -849,7 +849,7 @@ export default function OnboardingRoute() {
                     Email Terdaftar
                   </AppText>
                   <AppText variant="label" numberOfLines={1}>
-                    {user?.email ?? "-"}
+                    {email || "-"}
                   </AppText>
                 </View>
                 <Check
