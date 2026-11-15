@@ -137,7 +137,7 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 | `AppHeader` | `title`, `onBack?`, `backLabel?` | `<AppHeader title="Kewajiban" onBack={prev} />` |
 | `StepProgress` | `step`, `total`, `tone?` | `<StepProgress step={3} total={6} />` |
 | `AppText` | `variant`, `tone`, `tabular` | `<AppText variant="heading" tabular>` |
-| `Button` | `variant`, `size`, `loading`, `disabled`, `iconLeft`, `iconRight`, `fullWidth` | `<Button iconLeft={Plus}>Tambah</Button>` |
+| `Button` | `variant`: `primary`/`secondary`/`ghost`/`danger`/`surface`, `size`, `loading`, `disabled`, `iconLeft`, `iconRight`, `leading?` (node non-Lucide), `fullWidth` | `<Button iconLeft={Plus}>Tambah</Button>` |
 | `IconButton` | `icon`, `tone`, `size`, `disabled`, `accessibilityLabel` | `<IconButton icon={Search} accessibilityLabel="Cari" />` |
 | `IconTile` | `icon`, `tone`: `sage`/`accent`/`neutral`, `size`: `sm`/`md`/`lg` | `<IconTile icon={Wallet} tone="sage" />` |
 | `Card` | `variant`: `default`/`elevated`/`highlight` | `<Card variant="highlight">…</Card>` |
@@ -152,6 +152,8 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 | `TransactionItem` | `title`, `date`, `amount` (sen), `tone`: `expense`/`income`, `icon` | `<TransactionItem title="Listrik" date="12 Okt 2023" amount={15_000_000} icon={Receipt} />` |
 | `FreeSpendingCard` | `amount` (sen), `status`, `label?`, `statusLabel?`, `caption?`, `icon?`, `footer?` | `<FreeSpendingCard amount={435_000_000} />` |
 | `BottomNavBar` | `items`, `activeKey`, `onChange` | `<BottomNavBar items={items} activeKey={k} onChange={setK} />` |
+| `Divider` | `label?`, `className?` | `<Divider label="atau" />` |
+| `GoogleMark` | `size?` (default 18), warna dari `foreground` | `<GoogleMark />` |
 
 **Kontrak uang:** semua nominal adalah **integer sen** (mis. `Rp 4.350.000` =
 `435_000_000`). Format hanya di layer UI lewat `src/utils/currency.ts`

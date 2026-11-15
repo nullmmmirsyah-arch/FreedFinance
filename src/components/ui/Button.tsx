@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -21,6 +22,11 @@ const VARIANTS = {
   },
   ghost: {
     container: "bg-transparent",
+    text: "default",
+  },
+  surface: {
+    container:
+      "bg-surface-elevated border border-border dark:bg-surface-elevated-dark dark:border-border-dark",
     text: "default",
   },
   danger: {
@@ -48,6 +54,8 @@ export type ButtonProps = Omit<PressableProps, "children" | "disabled"> & {
   fullWidth?: boolean;
   iconLeft?: LucideIcon;
   iconRight?: LucideIcon;
+  /** Rendered before the label for non-Lucide marks (e.g. a brand glyph). */
+  leading?: ReactNode;
   children: string;
 };
 
@@ -59,6 +67,7 @@ export function Button({
   fullWidth = false,
   iconLeft: IconLeft,
   iconRight: IconRight,
+  leading,
   className,
   children,
   ...rest
@@ -94,6 +103,7 @@ export function Button({
         <ActivityIndicator color={contentColor} />
       ) : (
         <>
+          {leading}
           {IconLeft ? (
             <IconLeft color={contentColor} size={18} strokeWidth={2.2} />
           ) : null}

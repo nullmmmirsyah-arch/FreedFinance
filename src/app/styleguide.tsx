@@ -32,7 +32,9 @@ import { BottomNavBar } from "@/components/ui/BottomNavBar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
+import { Divider } from "@/components/ui/Divider";
 import { FreeSpendingCard } from "@/components/ui/FreeSpendingCard";
+import { GoogleMark } from "@/components/ui/GoogleMark";
 import { IconButton } from "@/components/ui/IconButton";
 import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/Input";
@@ -142,6 +144,9 @@ export default function Index() {
           <Button variant="danger">Hapus</Button>
           <Button size="sm">Simpan</Button>
           <Button loading>Menyimpan</Button>
+          <Button variant="surface" leading={<GoogleMark />}>
+            Masuk dengan Google
+          </Button>
         </View>
         <View className="flex-row items-center gap-3">
           <IconButton
@@ -412,6 +417,11 @@ export default function Index() {
           <IconTile icon={Sparkles} tone="accent" size="sm" />
           <IconTile icon={ShieldCheck} tone="neutral" size="sm" />
         </View>
+      </Section>
+
+      <Section title="18 · Divider">
+        <Divider />
+        <Divider label="atau" />
       </Section>
     </Screen>
   );
