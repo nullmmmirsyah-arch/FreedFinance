@@ -60,9 +60,17 @@ export function assertInterval(unit: ObligationUnit, count: number): void {
 export function monthlyEquivalentCents(obligation: Obligation): Cents {
   assertRhythm(obligation);
 
-  return Math.ceil(
-    (obligation.amountCents * PAYMENTS_PER_YEAR[obligation.intervalUnit]) /
-      (12 * obligation.intervalCount),
+  // Aritmetika integer murni: pembagian float bisa membulatkan 1 sen ke bawah
+  // pada nominal sangat besar, padahal ekuivalen tidak boleh ditaksir rendah.
+  const numerator =
+    BigInt(obligation.amountCents) *
+    BigInt(PAYMENTS_PER_YEAR[obligation.intervalUnit]);
+  const denominator = BigInt(12 * obligation.intervalCount);
+  const whole = numerator / denominator;
+  const remainder = numerator % denominator;
+
+  return Number(
+    remainder === BigInt(0) ? whole : whole + BigInt(1),
   );
 }
 
@@ -75,6 +83,15 @@ export function formatIntervalShort(
   const noun = INTERVAL_NOUNS[unit];
 
   return count === 1 ? noun : `${count} ${noun}`;
+}
+
+/**
+ * Membersihkan isian angka interval tanpa memotong panjangnya.
+ * Pemotongan di sini akan mengubah "123" menjadi "12" yang tampak sah,
+ * jadi batas panjang diserahkan ke `parseIntervalCount`.
+ */
+export function sanitizeIntervalInput(text: string): string {
+  return text.replace(/\D/g, "");
 }
 
 /**

@@ -238,7 +238,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Non-goal:** satuan harian, tanggal jatuh tempo/pengingat, kalender arus kas per bulan, frekuensi pemasukan/tabungan, konversi nominal saat satuan diganti.
 
-**Verifikasi:** `npm run verify` bersih (guard design PASS, 99/99 test termasuk 15 test ritme baru, `tsc --noEmit` bersih); `expo export --platform web` sukses. **Belum diuji manual** di device/browser (tidak ada kontrol device di sesi ini).
+**Verifikasi:** `npm run verify` bersih (guard design PASS, 103/103 test — naik dari 81, jadi 22 test ritme baru, `tsc --noEmit` bersih); `expo export --platform web` sukses. **Belum diuji manual** di device/browser (tidak ada kontrol device di sesi ini).
 
 **Spec/plan:** `docs/superpowers/specs/2026-11-16-obligation-payment-interval-design.md`, `docs/superpowers/plans/2026-11-16-obligation-payment-interval.md`.
 

@@ -325,6 +325,20 @@ test("duplicating a row copies its rhythm", () => {
   assert.equal(copy.intervalCount, 2);
 });
 
+test("changing the copy's rhythm leaves the source untouched", () => {
+  store.toggleObligation(listrik);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.setObligationInterval(sourceId, "year", 1);
+  const copyId = store.duplicateObligation(sourceId);
+  assert.ok(copyId);
+  store.setObligationInterval(copyId, "week", 4);
+  const [source, copy] = store.getSnapshot().draft.obligations;
+  assert.equal(source.intervalUnit, "year");
+  assert.equal(source.intervalCount, 1);
+  assert.equal(copy.intervalUnit, "week");
+  assert.equal(copy.intervalCount, 4);
+});
+
 test("duplicated rows both count toward free spending", () => {
   store.setIncome(100_000_000);
   store.toggleObligation(cicilan);

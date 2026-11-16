@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { parseIntervalCount } from "@/mocks/onboardingMath.ts";
+import {
+  parseIntervalCount,
+  sanitizeIntervalInput,
+} from "@/mocks/onboardingMath.ts";
 import type { Cents, ObligationUnit } from "@/mocks/types.ts";
 import { formatIDR } from "@/utils/currency";
 
@@ -32,8 +35,12 @@ export function PaymentIntervalField({
 }: PaymentIntervalFieldProps) {
   const [text, setText] = useState(String(count));
 
+  useEffect(() => {
+    setText(String(count));
+  }, [count]);
+
   function handleChangeText(next: string): void {
-    const digits = next.replace(/\D/g, "").slice(0, 2);
+    const digits = sanitizeIntervalInput(next);
     setText(digits);
 
     const parsed = parseIntervalCount(digits);
@@ -43,6 +50,11 @@ export function PaymentIntervalField({
     }
   }
 
+  function handleUnitChange(nextUnit: ObligationUnit): void {
+    setText(String(count));
+    onChange(nextUnit, count);
+  }
+
   return (
     <View className={["gap-3", className].filter(Boolean).join(" ")}>
       <View className="gap-2">
@@ -50,7 +62,6 @@ export function PaymentIntervalField({
 
         <Input
           keyboardType="number-pad"
-          maxLength={2}
           value={text}
           onChangeText={handleChangeText}
           error={
@@ -66,7 +77,7 @@ export function PaymentIntervalField({
               key={option.value}
               tone="subtle"
               selected={option.value === unit}
-              onPress={() => onChange(option.value, count)}
+              onPress={() => handleUnitChange(option.value)}
             >
               {option.label}
             </Chip>

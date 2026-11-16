@@ -6,6 +6,7 @@ import {
   formatIntervalShort,
   monthlyEquivalentCents,
   parseIntervalCount,
+  sanitizeIntervalInput,
   sumObligations,
 } from "../src/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
@@ -239,4 +240,26 @@ test("parses interval input", () => {
   assert.equal(parseIntervalCount("13"), null);
   assert.equal(parseIntervalCount("1.5"), null);
   assert.equal(parseIntervalCount("abc"), null);
+});
+
+test("sanitizes interval input without truncating", () => {
+  assert.equal(sanitizeIntervalInput("12a3"), "123");
+  assert.equal(sanitizeIntervalInput(" 2 "), "2");
+  assert.equal(sanitizeIntervalInput(""), "");
+});
+
+test("three digits are rejected, not truncated to a valid value", () => {
+  assert.equal(parseIntervalCount("123"), null);
+  assert.equal(parseIntervalCount(sanitizeIntervalInput("123")), null);
+});
+
+test("keeps the monthly equivalent exact for very large amounts", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 692_868_956_412_253,
+      intervalUnit: "week",
+    }),
+    3_002_432_144_453_097,
+  );
 });
