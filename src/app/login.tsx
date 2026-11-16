@@ -29,6 +29,8 @@ import { useThemeColors } from "@/hooks/useThemeColors";
 import { describeAuthError } from "@/utils/authErrors";
 
 const UNEXPECTED_STATUS = "Masuk belum selesai. Coba lagi.";
+const UNSUPPORTED_SECOND_FACTOR =
+  "Akun ini memakai verifikasi tambahan yang belum didukung aplikasi.";
 
 export default function LoginRoute() {
   const { signIn, fetchStatus } = useSignIn();
@@ -36,6 +38,7 @@ export default function LoginRoute() {
     signInWithGoogle,
     pending: googlePending,
     error: googleError,
+    clearError: clearGoogleError,
   } = useGoogleSignIn();
   const colors = useThemeColors();
   const [step, setStep] = useState<"form" | "device">("form");
@@ -52,6 +55,15 @@ export default function LoginRoute() {
   const banner = error ?? googleError;
 
   async function requestDeviceCode() {
+    const supportsEmailCode = signIn.supportedSecondFactors.some(
+      (factor) => factor.strategy === "email_code",
+    );
+
+    if (!supportsEmailCode) {
+      setError(UNSUPPORTED_SECOND_FACTOR);
+      return false;
+    }
+
     const { error: sendError } = await signIn.mfa.sendEmailCode();
 
     if (sendError) {
@@ -66,6 +78,12 @@ export default function LoginRoute() {
     setError(null);
     setInfo(null);
 
+    // A dismissed Google sheet or an abandoned code step leaves the sign-in
+    // mid-flow; start the password attempt from a clean resource.
+    if (signIn.status !== "needs_identifier") {
+      await signIn.reset();
+    }
+
     const { error: signInError } = await signIn.password({
       emailAddress: email.trim(),
       password,
@@ -77,31 +95,25 @@ export default function LoginRoute() {
     }
 
     if (signIn.status === "complete") {
-      await signIn.finalize();
+      const { error: finalizeError } = await signIn.finalize();
+
+      if (finalizeError) {
+        setError(describeAuthError(finalizeError));
+        return;
+      }
       router.replace("/");
       return;
     }
 
-    if (signIn.status === "needs_client_trust") {
+    if (
+      signIn.status === "needs_client_trust" ||
+      signIn.status === "needs_second_factor"
+    ) {
       if (await requestDeviceCode()) {
         setCode("");
         setStep("device");
       }
       return;
-    }
-
-    if (signIn.status === "needs_second_factor") {
-      const supportsEmailCode = signIn.supportedSecondFactors.some(
-        (factor) => factor.strategy === "email_code",
-      );
-
-      if (supportsEmailCode) {
-        if (await requestDeviceCode()) {
-          setCode("");
-          setStep("device");
-        }
-        return;
-      }
     }
 
     setError(UNEXPECTED_STATUS);
@@ -121,7 +133,12 @@ export default function LoginRoute() {
     }
 
     if (signIn.status === "complete") {
-      await signIn.finalize();
+      const { error: finalizeError } = await signIn.finalize();
+
+      if (finalizeError) {
+        setError(describeAuthError(finalizeError));
+        return;
+      }
       router.replace("/");
       return;
     }
@@ -182,6 +199,7 @@ export default function LoginRoute() {
               onChangeText={(text) => {
                 setCode(text);
                 setError(null);
+                clearGoogleError();
               }}
               keyboardType="number-pad"
               autoComplete="one-time-code"
@@ -242,6 +260,7 @@ export default function LoginRoute() {
                 onChangeText={(text) => {
                   setEmail(text);
                   setError(null);
+                  clearGoogleError();
                 }}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -262,6 +281,7 @@ export default function LoginRoute() {
                 onChangeText={(text) => {
                   setPassword(text);
                   setError(null);
+                  clearGoogleError();
                 }}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"

@@ -1,5 +1,4 @@
 import { useSSO } from "@clerk/expo/experimental";
-import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
@@ -10,6 +9,7 @@ export type GoogleSignIn = {
   signInWithGoogle: () => Promise<boolean>;
   pending: boolean;
   error: string | null;
+  clearError: () => void;
 };
 
 /**
@@ -41,20 +41,27 @@ export function useGoogleSignIn(): GoogleSignIn {
     setError(null);
 
     try {
-      // Omitted on web so the current origin is used; on native this resolves
-      // to the app scheme (or `exp://` inside Expo Go).
-      const redirectUrl =
-        Platform.OS === "web"
-          ? undefined
-          : AuthSession.makeRedirectUri({ path: "sso-callback" });
+      // No explicit redirectUrl: `startSSOFlow` defaults to
+      // `makeRedirectUri({ path: "sso-callback" })`, which resolves to
+      // `freedfinance://sso-callback` in a standalone build, the current origin
+      // on web, and an `exp://…` URL inside Expo Go.
+      const { createdSessionId, signIn, authSessionResult } =
+        await startSSOFlow({ strategy: "oauth_google" });
 
-      const { createdSessionId, signIn } = await startSSOFlow({
-        strategy: "oauth_google",
-        redirectUrl,
-      });
+      if (createdSessionId || signIn?.status === "complete") {
+        return true;
+      }
 
-      // A dismissed browser returns no session and no error: stay on the form.
-      return Boolean(createdSessionId) || signIn?.status === "complete";
+      // No session and no thrown error: the flow did not result in a new session.
+      // This happens if the user dismisses the browser, or if the sign-up requires
+      // additional fields that we do not support in this custom flow.
+      if (authSessionResult?.type === "success") {
+        setError(
+          "Akun ini memerlukan pengaturan tambahan. Silakan daftar via email.",
+        );
+      }
+
+      return false;
     } catch (thrown) {
       setError(describeAuthError(thrown));
       return false;
@@ -63,5 +70,7 @@ export function useGoogleSignIn(): GoogleSignIn {
     }
   }, [startSSOFlow]);
 
-  return { signInWithGoogle, pending, error };
+  const clearError = useCallback(() => setError(null), []);
+
+  return { signInWithGoogle, pending, error, clearError };
 }

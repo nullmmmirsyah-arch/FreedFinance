@@ -54,6 +54,17 @@ export default function SignUpRoute() {
     return true;
   }
 
+  async function completeSignUp() {
+    const { error: finalizeError } = await signUp.finalize();
+
+    if (finalizeError) {
+      setError(describeAuthError(finalizeError));
+      return;
+    }
+
+    router.replace("/");
+  }
+
   async function handleSubmit() {
     setError(null);
     setInfo(null);
@@ -70,15 +81,22 @@ export default function SignUpRoute() {
     }
 
     if (signUp.status === "complete") {
-      await signUp.finalize();
-      router.replace("/");
+      await completeSignUp();
       return;
     }
 
-    if (await sendCode()) {
-      setCode("");
-      setStep("code");
+    // Only advance when the next step really is the email code. Anything else
+    // Clerk still wants (another attribute, a protect challenge) has no screen
+    // here, so say so instead of failing on sendEmailCode().
+    if (signUp.unverifiedFields.includes("email_address")) {
+      if (await sendCode()) {
+        setCode("");
+        setStep("code");
+      }
+      return;
     }
+
+    setError(UNEXPECTED_STATUS);
   }
 
   async function handleVerify() {
@@ -95,8 +113,7 @@ export default function SignUpRoute() {
     }
 
     if (signUp.status === "complete") {
-      await signUp.finalize();
-      router.replace("/");
+      await completeSignUp();
       return;
     }
 

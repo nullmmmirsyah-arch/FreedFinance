@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import {
   ArrowRight,
   BadgeCheck,
@@ -134,7 +134,7 @@ function StepActions({
 }
 
 export default function OnboardingRoute() {
-  const { email } = useAuthUser();
+  const { email, isLoaded, isSignedIn } = useAuthUser();
   const { draft, account } = useMockState();
   const actions = useMockActions();
   const colors = useThemeColors();
@@ -176,6 +176,14 @@ export default function OnboardingRoute() {
     actions.resetOnboarding();
     setAccountName("Akun Utama");
     goToStep(1);
+  }
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <Redirect href="/login" />;
   }
 
   const freeSpendingFooter =

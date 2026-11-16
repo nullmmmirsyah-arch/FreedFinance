@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import {
   Landmark,
   LogOut,
@@ -31,7 +31,7 @@ import {
 import { formatIDR } from "@/utils/currency";
 
 export default function HomeRoute() {
-  const { email, signOut } = useAuthUser();
+  const { email, signOut, isLoaded, isSignedIn } = useAuthUser();
   const { draft, account } = useMockState();
   const actions = useMockActions();
   const colors = useThemeColors();
@@ -47,6 +47,14 @@ export default function HomeRoute() {
   function handleResetOnboarding() {
     actions.resetOnboarding();
     router.replace("/onboarding");
+  }
+
+  if (!isLoaded) {
+    return null;
+  }
+
+  if (!isSignedIn) {
+    return <Redirect href="/login" />;
   }
 
   return (

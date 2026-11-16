@@ -388,8 +388,8 @@ export default function Index() {
         <StatusBanner tone="warning">
           Perlu penyesuaian anggaran belanja
         </StatusBanner>
-        <StatusBanner tone="info" title="Akses Cepat Pengujian">
-          Kredensial mock: test@freedfinance.com / password123
+        <StatusBanner tone="info" title="Informasi">
+          Sesi Anda aktif di perangkat ini
         </StatusBanner>
       </Section>
 
