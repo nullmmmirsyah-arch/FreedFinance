@@ -11,6 +11,7 @@ export * from "./GoogleMark";
 export * from "./IconButton";
 export * from "./IconTile";
 export * from "./Input";
+export * from "./PaymentIntervalField";
 export * from "./ProgressBar";
 export * from "./presetIcons";
 export * from "./Screen";

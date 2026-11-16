@@ -38,6 +38,7 @@ import { GoogleMark } from "@/components/ui/GoogleMark";
 import { IconButton } from "@/components/ui/IconButton";
 import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/Input";
+import { PaymentIntervalField } from "@/components/ui/PaymentIntervalField";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -48,6 +49,7 @@ import { Stepper } from "@/components/ui/Stepper";
 import { TransactionItem } from "@/components/ui/TransactionItem";
 import { colors } from "@/constants/theme";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import type { ObligationUnit } from "@/mocks/types.ts";
 import { formatIDR } from "@/utils/currency";
 
 const GALLERY_ICONS = [
@@ -77,6 +79,10 @@ export default function Index() {
   const [amount, setAmount] = useState(15_000_000);
   const [segment, setSegment] = useState("pengeluaran");
   const [stepperValue, setStepperValue] = useState(15_000_000);
+  const [rhythm, setRhythm] = useState<{
+    unit: ObligationUnit;
+    count: number;
+  }>({ unit: "month", count: 1 });
   const [activeKey, setActiveKey] = useState("home");
 
   return (
@@ -422,6 +428,15 @@ export default function Index() {
       <Section title="18 · Divider">
         <Divider />
         <Divider label="atau" />
+      </Section>
+
+      <Section title="19 · Ritme kewajiban">
+        <PaymentIntervalField
+          unit={rhythm.unit}
+          count={rhythm.count}
+          monthlyEquivalentCents={13_000_000}
+          onChange={(unit, count) => setRhythm({ unit, count })}
+        />
       </Section>
     </Screen>
   );

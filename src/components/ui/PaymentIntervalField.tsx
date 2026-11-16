@@ -1,0 +1,82 @@
+import { useState } from "react";
+import { View } from "react-native";
+
+import { parseIntervalCount } from "@/mocks/onboardingMath.ts";
+import type { Cents, ObligationUnit } from "@/mocks/types.ts";
+import { formatIDR } from "@/utils/currency";
+
+import { AppText } from "./AppText";
+import { Chip } from "./Chip";
+import { Input } from "./Input";
+
+const UNIT_OPTIONS: readonly { value: ObligationUnit; label: string }[] = [
+  { value: "week", label: "Pekan" },
+  { value: "month", label: "Bulan" },
+  { value: "year", label: "Tahun" },
+];
+
+export type PaymentIntervalFieldProps = {
+  unit: ObligationUnit;
+  count: number;
+  monthlyEquivalentCents: Cents;
+  onChange: (unit: ObligationUnit, count: number) => void;
+  className?: string;
+};
+
+export function PaymentIntervalField({
+  unit,
+  count,
+  monthlyEquivalentCents,
+  onChange,
+  className,
+}: PaymentIntervalFieldProps) {
+  const [text, setText] = useState(String(count));
+
+  function handleChangeText(next: string): void {
+    const digits = next.replace(/\D/g, "").slice(0, 2);
+    setText(digits);
+
+    const parsed = parseIntervalCount(digits);
+
+    if (parsed !== null) {
+      onChange(unit, parsed);
+    }
+  }
+
+  return (
+    <View className={["gap-3", className].filter(Boolean).join(" ")}>
+      <View className="gap-2">
+        <AppText variant="label">Ritme pembayaran</AppText>
+
+        <Input
+          keyboardType="number-pad"
+          maxLength={2}
+          value={text}
+          onChangeText={handleChangeText}
+          error={
+            parseIntervalCount(text) === null
+              ? "Isi angka 1–12"
+              : undefined
+          }
+        />
+
+        <View className="flex-row flex-wrap gap-2">
+          {UNIT_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              tone="subtle"
+              selected={option.value === unit}
+              onPress={() => onChange(option.value, count)}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </View>
+      </View>
+
+      <AppText variant="caption" tone="muted" tabular>
+        ≈ {formatIDR(monthlyEquivalentCents)} / bulan
+      </AppText>
+    </View>
+  );
+}

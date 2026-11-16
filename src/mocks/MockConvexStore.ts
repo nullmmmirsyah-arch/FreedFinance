@@ -3,6 +3,7 @@ import type {
   Account,
   Cents,
   MockState,
+  Obligation,
   ObligationPreset,
   ObligationUnit,
 } from "./types.ts";
@@ -91,19 +92,17 @@ export function createMockConvexStore(): MockConvexStore {
       const lastIndex = state.draft.obligations.findLastIndex(
         (obligation) => obligation.presetId === preset.id,
       );
+      const added: Obligation = {
+        id: nextObligationId(),
+        presetId: preset.id,
+        label: preset.label,
+        amountCents: preset.amountCents,
+        intervalUnit: "month",
+        intervalCount: 1,
+      };
       const obligations =
         lastIndex === -1
-          ? [
-              ...state.draft.obligations,
-              {
-                id: nextObligationId(),
-                presetId: preset.id,
-                label: preset.label,
-                amountCents: preset.amountCents,
-                intervalUnit: "month",
-                intervalCount: 1,
-              },
-            ]
+          ? [...state.draft.obligations, added]
           : state.draft.obligations.filter(
               (_, index) => index !== lastIndex,
             );
