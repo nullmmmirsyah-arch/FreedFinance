@@ -171,14 +171,15 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **File baru:**
 - `src/hooks/useAuthUser.ts` — satu-satunya jembatan ke Clerk: `isLoaded`, `isSignedIn`, `email`, `displayName`, `signOut`. `index`, `home`, `onboarding` tidak lagi memanggil `useAuth`/`useUser` langsung.
-- `src/hooks/useGoogleSignIn.ts` — `useSSO()` dari `@clerk/expo/experimental` (Core 3). Hook itu sudah `finalize()`/`setActive()` sendiri, jadi hook ini **tidak** memanggil `setActive`. Browser dihangatkan di Android (`warmUpAsync`/`coolDownAsync`).
+- `src/hooks/useGoogleSignIn.ts` — `useSSO()` dari `@clerk/expo/experimental` (Core 3). Hook itu sudah `finalize()`/`setActive()` sendiri, jadi hook ini **tidak** memanggil `setActive`. `redirectUrl` tidak dikirim: default library `makeRedirectUri({ path: "sso-callback" })` menghasilkan `freedfinance://sso-callback` di build standalone, origin saat ini di web, dan `exp://…` di Expo Go. Banner error hanya muncul kalau browser kembali sukses tapi tidak ada sesi (mis. sign-up Google kurang field); browser yang ditutup user tidak menampilkan error. Browser dihangatkan di Android (`warmUpAsync`/`coolDownAsync`).
+- `src/app/sso-callback.tsx` — rute kosong tujuan redirect OAuth, supaya popup web dan deep link native tidak jatuh ke halaman unmatched.
 - `src/utils/authErrors.ts` — `getClerkErrorCode` + `describeAuthError`: 9 kode Clerk → pesan Indonesia, fallback "Terjadi kesalahan. Coba lagi." Tanpa import Clerk, jadi bisa diuji `node --test`.
 - `src/components/ui/Divider.tsx`, `src/components/ui/GoogleMark.tsx` (glyph "G" monokrom via `react-native-svg`, warna dari token `foreground`).
 - `src/app/sign-up.tsx` — Nama/Email/Password → kode email → `finalize()`.
 - `__tests__/auth-errors.test.ts` — 12 test.
 
 **Layar:**
-- `src/app/login.tsx` — tombol Google (`Button variant="surface" leading={<GoogleMark />}`) → `Divider label="atau"` → email + password → Masuk → link Daftar. `signIn.password()`; `status === "complete"` → `finalize()`; `needs_client_trust` (Device Trust aktif) atau `needs_second_factor` dengan `email_code` → langkah kode email (`mfa.sendEmailCode` → `mfa.verifyEmailCode`) dengan Kirim ulang / Mulai ulang (`signIn.reset()`). Banner kredensial mock, tombol "Gunakan", dan "Reset Auth (dev)" hilang.
+- `src/app/login.tsx` — tombol Google (`Button variant="surface" leading={<GoogleMark />}`) → `Divider label="atau"` → email + password → Masuk → link Daftar. `signIn.password()`; `status === "complete"` → `finalize()`; `needs_client_trust` (Device Trust aktif) atau `needs_second_factor` yang mendukung `email_code` → langkah kode email (`mfa.sendEmailCode` → `mfa.verifyEmailCode`) dengan Kirim ulang / Mulai ulang (`signIn.reset()`); faktor kedua selain email code ditolak dengan pesan jelas. Banner kredensial mock, tombol "Gunakan", dan "Reset Auth (dev)" hilang.
 - `src/app/home.tsx` — email dari `useAuthUser()`; `signOut` async lalu `/login`; tombol Reset Auth dihapus, Reset Onboarding tetap.
 - `src/app/_layout.tsx` — `MockAuthProvider` dicabut, sisa `ClerkProvider` → `MockConvexProvider` → `Stack`.
 - `src/app/index.tsx` — gate: `!isLoaded` → `null`, `!isSignedIn` → `/login`, lalu cek `account`.
@@ -193,13 +194,15 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 - Tidak ada perubahan Google connection (sudah aktif) dan tidak ada perubahan `auth_email.sign_in_strategies`.
 
 **Keputusan yang mengikat:**
-- `redirectUrl` native memakai `AuthSession.makeRedirectUri({ path: "sso-callback" })`, bukan `scheme: "freedfinance"` hardcoded — hasilnya sama di build standalone, tapi tetap jalan di Expo Go (`exp://`).
+- `redirectUrl` OAuth memakai default `useSSO` (`makeRedirectUri({ path: "sso-callback" })`), bukan scheme hardcoded, supaya web, build standalone, dan Expo Go memakai URL yang benar untuk platformnya. Konsekuensi: di Expo Go, URL `exp://<host>/--/sso-callback` harus di-allowlist sendiri di dashboard Clerk, kalau tidak Google hanya bisa diuji di web/standalone.
 - `GoogleMark` hanya punya prop `size`; `className` tidak diekspos karena `react-native-svg` tidak memproses className NativeWind.
 - Status sign-in yang tidak dikenali menampilkan "Masuk belum selesai. Coba lagi.", bukan pesan kredensial salah.
+- `finalize()` dicek error-nya sebelum `router.replace("/")` (kalau gagal, gate akan memantulkan user balik ke `/login` tanpa penjelasan).
+- Sebelum submit password, sign-in yang masih menggantung (mis. Google dibatalkan) di-`reset()` dulu.
 
 **Risiko yang belum tertutup:** `/v1/environment` versi publik masih melaporkan `password.first_factors: []`. Kalau `signIn.password()` ditolak `strategy_not_allowed` saat uji nyata, nyalakan password sebagai first factor di dashboard Clerk — jangan diganti alur kode email.
 
-**Verifikasi (2026-11-15):** `npm run verify` bersih (guard design PASS, 77/77 test PASS termasuk 12 test `auth-errors`, `tsc --noEmit` bersih); `expo export --platform web` dan `--platform ios` sukses (`/login`, `/sign-up` ter-bundle). **Belum diuji manual:** daftar + kode email, login password di sesi baru, login Google, reload tetap login, Keluar kembali ke `/login`.
+**Verifikasi (2026-11-16, setelah review):** `npm run verify` bersih (guard design PASS, 79/79 test PASS termasuk 14 test `auth-errors`, `tsc --noEmit` bersih); `expo export --platform web` (memuat rute `sso-callback`) dan `--platform ios` sukses. **Belum diuji manual:** daftar + kode email, login password di sesi baru, login Google, reload tetap login, Keluar kembali ke `/login`.
 
 **Spec/plan:** `docs/superpowers/specs/2026-11-15-clerk-auth-design.md`, `docs/superpowers/plans/2026-11-15-clerk-auth.md`.
 
