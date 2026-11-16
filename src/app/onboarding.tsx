@@ -833,8 +833,8 @@ export default function OnboardingRoute() {
                   dotTone="primary"
                 />
                 <BudgetRow
-                  label="Total Kewajiban"
-                  detail={`(${draft.obligations.length} pos)`}
+                  label="Cadangan Kewajiban"
+                  detail={`(${draft.obligations.length} pos, sudah dirata-ratakan)`}
                   cents={obligationsTotal}
                   dotTone="muted"
                   negative
@@ -970,11 +970,11 @@ export default function OnboardingRoute() {
                       strokeWidth={2.2}
                     />
                     <AppText variant="body">
-                      {draft.obligations.length} Kewajiban Bulanan
+                      {draft.obligations.length} Kewajiban
                     </AppText>
                   </View>
-                  <AppText variant="label" tone="primary">
-                    Terkunci Aman
+                  <AppText variant="label" tone="primary" tabular>
+                    {formatIDR(obligationsTotal)}
                   </AppText>
                 </View>
 

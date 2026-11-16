@@ -26,6 +26,8 @@ import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
   calculateFreeSpending,
+  formatIntervalShort,
+  monthlyEquivalentCents,
   sumObligations,
 } from "@/mocks/onboardingMath.ts";
 import { formatIDR } from "@/utils/currency";
@@ -151,6 +153,10 @@ export default function HomeRoute() {
             </Badge>
           </View>
 
+          <AppText variant="caption" tone="muted">
+            Cadangan bulanan — kewajiban tahunan sudah dirata-ratakan.
+          </AppText>
+
           {draft.obligations.length > 0 ? (
             <View className="gap-2">
               {draft.obligations.map((obligation) => {
@@ -171,9 +177,21 @@ export default function HomeRoute() {
                         {obligation.label.trim() || "Kewajiban"}
                       </AppText>
                     </View>
-                    <AppText variant="label" tabular>
-                      {formatIDR(obligation.amountCents)}
-                    </AppText>
+                    <View className="items-end gap-0.5">
+                      <AppText variant="label" tabular>
+                        {formatIDR(obligation.amountCents)} /{" "}
+                        {formatIntervalShort(
+                          obligation.intervalUnit,
+                          obligation.intervalCount,
+                        )}
+                      </AppText>
+                      {obligation.intervalUnit !== "month" ||
+                      obligation.intervalCount !== 1 ? (
+                        <AppText variant="caption" tone="muted" tabular>
+                          ≈ {formatIDR(monthlyEquivalentCents(obligation))} / bln
+                        </AppText>
+                      ) : null}
+                    </View>
                   </View>
                 );
               })}
