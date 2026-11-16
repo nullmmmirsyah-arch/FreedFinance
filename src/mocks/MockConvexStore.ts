@@ -1,9 +1,10 @@
-import { calculateFreeSpending } from "./onboardingMath.ts";
+import { assertInterval, calculateFreeSpending } from "./onboardingMath.ts";
 import type {
   Account,
   Cents,
   MockState,
   ObligationPreset,
+  ObligationUnit,
 } from "./types.ts";
 
 export type MockConvexStore = {
@@ -17,6 +18,7 @@ export type MockConvexStore = {
   setSavings(cents: Cents): void;
   renameObligation(id: string, label: string): void;
   setObligationAmount(id: string, cents: Cents): void;
+  setObligationInterval(id: string, unit: ObligationUnit, count: number): void;
   completeOnboarding(input: { name: string; ownerEmail: string }): Account;
   resetOnboarding(): void;
 };
@@ -227,6 +229,29 @@ export function createMockConvexStore(): MockConvexStore {
       const obligations = state.draft.obligations.map((obligation) =>
         obligation.id === id
           ? { ...obligation, amountCents: cents }
+          : obligation,
+      );
+
+      setState({
+        ...state,
+        draft: { ...state.draft, obligations },
+      });
+    },
+
+    setObligationInterval(id, unit, count) {
+      assertInterval(unit, count);
+
+      const exists = state.draft.obligations.some(
+        (obligation) => obligation.id === id,
+      );
+
+      if (!exists) {
+        return;
+      }
+
+      const obligations = state.draft.obligations.map((obligation) =>
+        obligation.id === id
+          ? { ...obligation, intervalUnit: unit, intervalCount: count }
           : obligation,
       );
 

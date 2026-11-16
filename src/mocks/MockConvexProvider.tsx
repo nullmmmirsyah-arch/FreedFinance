@@ -15,6 +15,7 @@ import type {
   Cents,
   MockState,
   ObligationPreset,
+  ObligationUnit,
 } from "./types.ts";
 
 export type MockActions = {
@@ -26,6 +27,7 @@ export type MockActions = {
   setSavings(cents: Cents): void;
   renameObligation(id: string, label: string): void;
   setObligationAmount(id: string, cents: Cents): void;
+  setObligationInterval(id: string, unit: ObligationUnit, count: number): void;
   completeOnboarding(input: { name: string; ownerEmail: string }): Account;
   resetOnboarding(): void;
 };
@@ -73,6 +75,7 @@ export function useMockActions(): MockActions {
       setSavings: store.setSavings,
       renameObligation: store.renameObligation,
       setObligationAmount: store.setObligationAmount,
+      setObligationInterval: store.setObligationInterval,
       completeOnboarding: store.completeOnboarding,
       resetOnboarding: store.resetOnboarding,
     }),

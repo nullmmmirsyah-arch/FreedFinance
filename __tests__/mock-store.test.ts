@@ -278,6 +278,53 @@ test("custom rows start with a monthly rhythm", () => {
   assert.equal(row.intervalCount, 1);
 });
 
+test("setObligationInterval updates one row and free spending", () => {
+  store.setIncome(100_000_000);
+  store.toggleObligation(listrik);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  store.setObligationAmount(id, 120_000_000);
+  store.setObligationInterval(id, "year", 1);
+  const [row] = store.getSnapshot().draft.obligations;
+  assert.equal(row.intervalUnit, "year");
+  assert.equal(row.intervalCount, 1);
+  assert.equal(row.amountCents, 120_000_000);
+  assert.equal(calculateFreeSpending(store.getSnapshot().draft), 90_000_000);
+});
+
+test("setObligationInterval rejects invalid rhythm and keeps the old value", () => {
+  store.toggleObligation(listrik);
+  const id = store.getSnapshot().draft.obligations[0].id;
+  assert.throws(() => store.setObligationInterval(id, "month", 0), RangeError);
+  assert.throws(() => store.setObligationInterval(id, "month", 13), RangeError);
+  assert.throws(() => store.setObligationInterval(id, "month", 1.5), RangeError);
+  assert.throws(
+    () => store.setObligationInterval(id, "day" as never, 1),
+    RangeError,
+  );
+  const [row] = store.getSnapshot().draft.obligations;
+  assert.equal(row.intervalCount, 1);
+  assert.equal(row.intervalUnit, "month");
+});
+
+test("setObligationInterval on an unknown id does not notify", () => {
+  let calls = 0;
+  store.subscribe(() => {
+    calls += 1;
+  });
+  store.setObligationInterval("missing", "year", 1);
+  assert.equal(calls, 0);
+});
+
+test("duplicating a row copies its rhythm", () => {
+  store.toggleObligation(listrik);
+  const sourceId = store.getSnapshot().draft.obligations[0].id;
+  store.setObligationInterval(sourceId, "week", 2);
+  store.duplicateObligation(sourceId);
+  const [, copy] = store.getSnapshot().draft.obligations;
+  assert.equal(copy.intervalUnit, "week");
+  assert.equal(copy.intervalCount, 2);
+});
+
 test("duplicated rows both count toward free spending", () => {
   store.setIncome(100_000_000);
   store.toggleObligation(cicilan);

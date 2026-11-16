@@ -5,6 +5,7 @@ import {
   calculateFreeSpending,
   formatIntervalShort,
   monthlyEquivalentCents,
+  parseIntervalCount,
   sumObligations,
 } from "../src/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
@@ -227,4 +228,15 @@ test("formats interval labels", () => {
   assert.equal(formatIntervalShort("month", 3), "3 bln");
   assert.equal(formatIntervalShort("week", 2), "2 pekan");
   assert.equal(formatIntervalShort("year", 1), "tahun");
+});
+
+test("parses interval input", () => {
+  assert.equal(parseIntervalCount("3"), 3);
+  assert.equal(parseIntervalCount(" 3 "), 3);
+  assert.equal(parseIntervalCount("12"), 12);
+  assert.equal(parseIntervalCount(""), null);
+  assert.equal(parseIntervalCount("0"), null);
+  assert.equal(parseIntervalCount("13"), null);
+  assert.equal(parseIntervalCount("1.5"), null);
+  assert.equal(parseIntervalCount("abc"), null);
 });

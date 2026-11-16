@@ -34,14 +34,18 @@ function assertRhythm(obligation: Obligation): void {
     throw new RangeError("Nominal kewajiban tidak boleh negatif.");
   }
 
-  if (!Object.hasOwn(PAYMENTS_PER_YEAR, obligation.intervalUnit)) {
+  assertInterval(obligation.intervalUnit, obligation.intervalCount);
+}
+
+export function assertInterval(unit: ObligationUnit, count: number): void {
+  if (!Object.hasOwn(PAYMENTS_PER_YEAR, unit)) {
     throw new RangeError("Satuan ritme pembayaran tidak dikenal.");
   }
 
   if (
-    !Number.isInteger(obligation.intervalCount) ||
-    obligation.intervalCount < MIN_INTERVAL_COUNT ||
-    obligation.intervalCount > MAX_INTERVAL_COUNT
+    !Number.isInteger(count) ||
+    count < MIN_INTERVAL_COUNT ||
+    count > MAX_INTERVAL_COUNT
   ) {
     throw new RangeError(
       `Interval ritme harus bilangan bulat ${MIN_INTERVAL_COUNT}-${MAX_INTERVAL_COUNT}.`,
@@ -66,23 +70,29 @@ export function formatIntervalShort(
   unit: ObligationUnit,
   count: number,
 ): string {
-  if (!Object.hasOwn(INTERVAL_NOUNS, unit)) {
-    throw new RangeError("Satuan ritme pembayaran tidak dikenal.");
-  }
-
-  if (
-    !Number.isInteger(count) ||
-    count < MIN_INTERVAL_COUNT ||
-    count > MAX_INTERVAL_COUNT
-  ) {
-    throw new RangeError(
-      `Interval ritme harus bilangan bulat ${MIN_INTERVAL_COUNT}-${MAX_INTERVAL_COUNT}.`,
-    );
-  }
+  assertInterval(unit, count);
 
   const noun = INTERVAL_NOUNS[unit];
 
   return count === 1 ? noun : `${count} ${noun}`;
+}
+
+/**
+ * Membaca angka interval yang diketik pengguna.
+ * `null` berarti isian tidak sah (kosong, 0, > 12, atau bukan bilangan utuh).
+ */
+export function parseIntervalCount(text: string): number | null {
+  const trimmed = text.trim();
+
+  if (!/^\d{1,2}$/.test(trimmed)) {
+    return null;
+  }
+
+  const count = Number.parseInt(trimmed, 10);
+
+  return count >= MIN_INTERVAL_COUNT && count <= MAX_INTERVAL_COUNT
+    ? count
+    : null;
 }
 
 export function sumObligations(obligations: Obligation[]): Cents {
