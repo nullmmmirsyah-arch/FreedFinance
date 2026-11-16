@@ -250,6 +250,18 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Spec/plan:** `docs/superpowers/specs/2026-11-16-obligation-payment-interval-design.md`, `docs/superpowers/plans/2026-11-16-obligation-payment-interval.md`.
 
+## 2026-11-16 - `master` menyatukan auth Clerk + ritme pembayaran
+
+**Keadaan branch:** `feat/obligation-payment-interval` sudah tidak ada; isinya masuk ke `feat/clerk-auth` lewat fast-forward. Lalu `master` di-fast-forward ke `feat/clerk-auth` (`--ff-only`), karena `master` adalah ancestor langsung dan tidak punya commit unik. Hasil: `master` = `c6c3988`, **25 commit** di atas `2c7b57b` (14 auth + 8 ritme + 3 docs/`.gitignore`/skill). Tidak ada merge commit.
+
+**Yang sekarang ada di `master`:** Clerk (login, daftar + kode email, Google SSO), mock auth **hilang**, `PaymentIntervalField` + matematika ritme pembayaran. `backup/pre-branch-fix` sudah dihapus; tidak ada remote, jadi semuanya masih lokal.
+
+**`.gitignore`:** `.superpowers/` dan `skills-lock.json` diabaikan. `.agents/skills/**` **tidak** diabaikan (sudah ada 22 file skill Expo terlacak, jadi 8 skill `clerk-*` ikut di-commit agar konsisten).
+
+**Verifikasi:** `npm run verify` bersih di `master` (guard design PASS, **103/103** test, `tsc --noEmit` bersih).
+
+**Masih terbuka:** dev build native untuk Google (ditunda), instance production + `clerk deploy` (belum), plugin `@clerk/expo` dan `expo-secure-store` belum ada di `app.json`, `android.package`/`ios.bundleIdentifier` belum diisi, dan uji manual daftar + kode email, Device Trust, sesi setelah reload, serta tombol Keluar.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
