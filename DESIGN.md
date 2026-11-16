@@ -161,6 +161,15 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 (`formatIDR`, `formatIDRCompact`, `parseIDRToCents`, `formatIDRInput`).
 `ProgressBar.value` adalah persen, bukan uang.
 
+**Kontrak money rhythm:** `Obligation.amountCents` adalah nominal **per
+pembayaran**, bukan per bulan. Ritme disimpan di `intervalUnit`
+(`week`/`month`/`year`) + `intervalCount` (1–12). Ekuivalen bulanan memakai
+konvensi **52 pekan / 12 bulan / 1 tahun** dan dibulatkan **ke atas per pos**
+lewat `monthlyEquivalentCents` sebelum dijumlah, sehingga kewajiban tidak
+pernah ditaksir terlalu rendah. UI wajib menampilkan nominal per pembayaran
+dan `≈ … / bln` berdampingan; total yang dipotong dari uang bebas berlabel
+"cadangan bulanan".
+
 **Kontrak keyboard:** `Screen` adalah satu-satunya tempat keyboard ditangani.
 Ia membungkus isi dengan `KeyboardAvoidingView` (`behavior="padding"` di Android
 karena Expo berjalan edge-to-edge) dan memberi `ScrollView`

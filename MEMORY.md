@@ -223,8 +223,28 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi:** `npm run verify` exit 0 (guard design PASS, 81/81 test, `tsc --noEmit` bersih). **Belum diuji ulang di HP** setelah perbaikan ini.
 
+## 2026-11-16 - Ritme pembayaran kewajiban (pekan/bulan/tahun)
+
+**Masalah:** semua kewajiban dipaksa bulanan, padahal pajak tahunan, iuran per 3 bulan, atau ART per 2 pekan tetap memotong uang bebas tiap bulan.
+
+**Keputusan:** nominal yang diketik = **nominal per pembayaran**; uang bebas memakai **ekuivalen bulanan rata-rata** (bukan "hanya di bulan jatuh tempo", supaya angka beranda stabil). Ritme = `intervalUnit` (`week`/`month`/`year`) + `intervalCount` 1–12.
+
+**Kode:**
+- `src/mocks/types.ts` - `Obligation` dapat `intervalUnit` + `intervalCount` (default `month`/1).
+- `src/mocks/onboardingMath.ts` - `monthlyEquivalentCents` = `ceil(amount × pembayaranPerTahun / (12 × intervalCount))` dengan konvensi **52 pekan / 12 bulan / 1 tahun**; `sumObligations` menjumlah ekuivalen **per pos** (jadi angka tiap baris = total), `formatIntervalShort`, `parseIntervalCount` (hanya 1–12; kosong/0/13/desimal → `null`, tanpa clamp), `assertInterval`.
+- `src/mocks/MockConvexStore.ts` + `MockConvexProvider.tsx` - aksi `setObligationInterval(id, unit, count)`; preset/kustom lahir bulanan, duplikat menyalin ritme.
+- `src/components/ui/PaymentIntervalField.tsx` - input angka + chip Pekan/Bulan/Tahun + baris `≈ Rp X / bulan`; diekspor dari `@/components/ui`, terdaftar di `DESIGN.md` §7 dan styleguide §19.
+- Langkah 3: judul "Pilih kewajiban rutin", chip preset ber-`meta "/bln"`, baris menampilkan `Rp X / 2 pekan` + `≈ Rp Y / bln`, kartu total berlabel **Cadangan bulanan**. Langkah 5 + beranda juga berlabel cadangan bulanan.
+
+**Non-goal:** satuan harian, tanggal jatuh tempo/pengingat, kalender arus kas per bulan, frekuensi pemasukan/tabungan, konversi nominal saat satuan diganti.
+
+**Verifikasi:** `npm run verify` bersih (guard design PASS, 99/99 test termasuk 15 test ritme baru, `tsc --noEmit` bersih); `expo export --platform web` sukses. **Belum diuji manual** di device/browser (tidak ada kontrol device di sesi ini).
+
+**Spec/plan:** `docs/superpowers/specs/2026-11-16-obligation-payment-interval-design.md`, `docs/superpowers/plans/2026-11-16-obligation-payment-interval.md`.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
-- Ganti `src/mocks/**` (tinggal Convex) dengan Convex asli memakai peta di `src/mocks/README.md`.
+- Ganti `src/mocks/**` (tinggal Convex) dengan Convex asli memakai peta di `src/mocks/README.md`. Pindahkan dulu `parseIntervalCount`/`monthlyEquivalentCents` ke modul domain bersama supaya `src/components/ui` tidak bergantung pada `src/mocks`.
+- Manual check ritme kewajiban (tiap 2 pekan, tahunan) di HP.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.

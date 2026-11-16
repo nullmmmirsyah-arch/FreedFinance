@@ -1,7 +1,7 @@
 # Ritme Pembayaran Kewajiban — Design
 
 Tanggal: 2026-11-16
-Status: menunggu persetujuan
+Status: disetujui
 Ukuran: perubahan kecil (model data mock + math + 1 komponen UI + 3 layar + test)
 
 ## Intent
