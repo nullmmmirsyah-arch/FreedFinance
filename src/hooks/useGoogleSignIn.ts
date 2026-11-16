@@ -1,5 +1,6 @@
 import { useSignUp } from "@clerk/expo";
 import { useSSO } from "@clerk/expo/experimental";
+import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
@@ -96,8 +97,14 @@ export function useGoogleSignIn(): GoogleSignIn {
       // on web, and an `exp://…` URL inside Expo Go. Each of those must be
       // allowlisted on the Clerk instance, otherwise Clerk omits the
       // `rotating_token_nonce` and the callback cannot be claimed.
+      const redirectUrl = makeRedirectUri({ path: "sso-callback" });
+
+      // Logged before the browser opens, because a stuck browser leaves nothing
+      // else behind. This is the only proof of which URL the device used.
+      logStage("start", { redirectUrl });
+
       const { createdSessionId, signIn, authSessionResult } =
-        await startSSOFlow({ strategy: "oauth_google" });
+        await startSSOFlow({ strategy: "oauth_google", redirectUrl });
 
       logStage("sso", {
         authSessionResult: authSessionResult?.type ?? null,
@@ -119,6 +126,9 @@ export function useGoogleSignIn(): GoogleSignIn {
 
       // Anything else is a dismissal or a cancelled browser session, which is not
       // an error and needs no banner.
+      logStage("browser-closed", {
+        authSessionResult: authSessionResult?.type ?? null,
+      });
       return false;
     } catch (thrown) {
       if (isNewExternalAccount(thrown)) {
