@@ -98,6 +98,8 @@ export function createMockConvexStore(): MockConvexStore {
                 presetId: preset.id,
                 label: preset.label,
                 amountCents: preset.amountCents,
+                intervalUnit: "month",
+                intervalCount: 1,
               },
             ]
           : state.draft.obligations.filter(
@@ -143,7 +145,14 @@ export function createMockConvexStore(): MockConvexStore {
           ...state.draft,
           obligations: [
             ...state.draft.obligations,
-            { id, presetId: null, label: "", amountCents: 0 },
+            {
+              id,
+              presetId: null,
+              label: "",
+              amountCents: 0,
+              intervalUnit: "month",
+              intervalCount: 1,
+            },
           ],
         },
       });

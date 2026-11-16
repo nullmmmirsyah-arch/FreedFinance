@@ -1,10 +1,14 @@
 export type Cents = number;
 
+export type ObligationUnit = "week" | "month" | "year";
+
 export type Obligation = {
   id: string;
   presetId: string | null;
   label: string;
   amountCents: Cents;
+  intervalUnit: ObligationUnit;
+  intervalCount: number;
 };
 
 export type ObligationPreset = {

@@ -3,11 +3,20 @@ import test from "node:test";
 
 import {
   calculateFreeSpending,
+  formatIntervalShort,
+  monthlyEquivalentCents,
   sumObligations,
 } from "../src/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
 
-const listrik = { id: "listrik", label: "Listrik", amountCents: 30_000_000 };
+const listrik = {
+  id: "listrik",
+  presetId: "listrik",
+  label: "Listrik",
+  amountCents: 30_000_000,
+  intervalUnit: "month",
+  intervalCount: 1,
+} as const;
 
 test("sums obligations", () => {
   assert.equal(
@@ -96,4 +105,126 @@ test("presets are integer cents and unique", () => {
     assert.ok(Number.isInteger(preset.amountCents));
     assert.ok(preset.amountCents > 0);
   }
+});
+
+test("monthly rhythm keeps the nominal as-is", () => {
+  assert.equal(monthlyEquivalentCents(listrik), 30_000_000);
+});
+
+test("every 3 months spreads one payment over 3 months", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 90_000_000,
+      intervalCount: 3,
+    }),
+    30_000_000,
+  );
+});
+
+test("yearly payment is divided by 12", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 120_000_000,
+      intervalUnit: "year",
+    }),
+    10_000_000,
+  );
+});
+
+test("every 2 years is divided by 24", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 120_000_000,
+      intervalUnit: "year",
+      intervalCount: 2,
+    }),
+    5_000_000,
+  );
+});
+
+test("weekly payment uses 52 weeks per year", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 3_000_000,
+      intervalUnit: "week",
+    }),
+    13_000_000,
+  );
+});
+
+test("every 2 weeks uses 26 payments per year", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 3_000_000,
+      intervalUnit: "week",
+      intervalCount: 2,
+    }),
+    6_500_000,
+  );
+});
+
+test("fractional monthly equivalent rounds up to the cent", () => {
+  assert.equal(
+    monthlyEquivalentCents({
+      ...listrik,
+      amountCents: 100,
+      intervalUnit: "week",
+    }),
+    434,
+  );
+});
+
+test("sumObligations adds monthly equivalents per row", () => {
+  assert.equal(
+    sumObligations([
+      listrik,
+      { ...listrik, id: "pajak", amountCents: 120_000_000, intervalUnit: "year" },
+      { ...listrik, id: "art", amountCents: 3_000_000, intervalUnit: "week" },
+    ]),
+    53_000_000,
+  );
+});
+
+test("free spending uses the monthly equivalent", () => {
+  assert.equal(
+    calculateFreeSpending({
+      incomeCents: 50_000_000,
+      obligations: [
+        { ...listrik, amountCents: 120_000_000, intervalUnit: "year" },
+      ],
+      savingsCents: 0,
+    }),
+    40_000_000,
+  );
+});
+
+test("rejects invalid rhythm", () => {
+  assert.throws(
+    () => monthlyEquivalentCents({ ...listrik, intervalCount: 0 }),
+    RangeError,
+  );
+  assert.throws(
+    () => monthlyEquivalentCents({ ...listrik, intervalCount: 13 }),
+    RangeError,
+  );
+  assert.throws(
+    () => monthlyEquivalentCents({ ...listrik, intervalCount: 1.5 }),
+    RangeError,
+  );
+  assert.throws(
+    () => monthlyEquivalentCents({ ...listrik, intervalUnit: "day" as never }),
+    RangeError,
+  );
+});
+
+test("formats interval labels", () => {
+  assert.equal(formatIntervalShort("month", 1), "bln");
+  assert.equal(formatIntervalShort("month", 3), "3 bln");
+  assert.equal(formatIntervalShort("week", 2), "2 pekan");
+  assert.equal(formatIntervalShort("year", 1), "tahun");
 });

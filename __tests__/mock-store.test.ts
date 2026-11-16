@@ -264,6 +264,20 @@ test("addCustomObligation creates an unnamed zero row", () => {
   assert.equal(row.amountCents, 0);
 });
 
+test("preset rows start with a monthly rhythm", () => {
+  store.toggleObligation(listrik);
+  const [row] = store.getSnapshot().draft.obligations;
+  assert.equal(row.intervalUnit, "month");
+  assert.equal(row.intervalCount, 1);
+});
+
+test("custom rows start with a monthly rhythm", () => {
+  store.addCustomObligation();
+  const [row] = store.getSnapshot().draft.obligations;
+  assert.equal(row.intervalUnit, "month");
+  assert.equal(row.intervalCount, 1);
+});
+
 test("duplicated rows both count toward free spending", () => {
   store.setIncome(100_000_000);
   store.toggleObligation(cicilan);
