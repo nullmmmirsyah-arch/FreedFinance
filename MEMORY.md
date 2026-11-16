@@ -221,7 +221,15 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Koreksi data lama:** `user_model.first_name.required` saat ini **false** (catatan 2026-11-15 menulis true); `last_name` mati. `auth_password.required = true` **tidak** memblokir pendaftaran Google (konfigurasi default Clerk memang begitu).
 
-**Verifikasi:** `npm run verify` exit 0 (guard design PASS, 81/81 test, `tsc --noEmit` bersih). **Belum diuji ulang di HP** setelah perbaikan ini.
+**Verifikasi:** `npm run verify` exit 0 (guard design PASS, 81/81 test, `tsc --noEmit` bersih).
+
+**Hasil uji nyata (2026-11-16):**
+- **Web: berhasil.** Login Google membuat user baru (lalu dihapus manual dari Clerk). Artinya kode, konfigurasi Clerk, dan jalur transfer `transfer: true` benar.
+- **Expo Go: tidak bisa.** Callback berakhir `external_account_not_found`, lalu klaim klien ditolak `{"code":"authorization_invalid"}` (401 Unauthorized). Dokumentasi Clerk: nonce `rotating_token_nonce` hanya ditempel ke redirect URL yang di-allowlist, dan nonce itulah yang memberi klien native izin mengklaim percobaan OAuth-nya. Entri `exp://192.168.1.5:8081/--/sso-callback` **diterima** API allowlist tetapi tidak menghasilkan nonce, jadi klaim selalu 401. Alamat pulang Expo Go juga mengandung IP dev server, sehingga berubah tiap ganti jaringan.
+- `src/app/sso-callback.tsx` diperbaiki: sebelumnya `return null` sehingga deep link berakhir di layar putih tanpa arah. Sekarang mencatat URL yang diterima (`[sso-callback] url`, hanya `__DEV__`) lalu `router.replace("/")`, membiarkan gate sesi memilih `/` atau `/login`.
+
+**Keputusan (2026-11-16):** native memakai **email+password**; **Google hanya di web** sampai dev build dibuat. Build ditunda, tetapi bentuknya sudah disetujui: `expo-dev-client` + `eas.json` profil `development` (`developmentClient: true`, `distribution: internal`, APK) + `android.package`, lalu `eas build`. Dev build memakai `freedfinance://sso-callback` yang sudah allowlisted dan permanen.
+
 
 ## 2026-11-16 - Ritme pembayaran kewajiban (pekan/bulan/tahun)
 
