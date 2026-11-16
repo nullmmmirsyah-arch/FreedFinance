@@ -46,6 +46,30 @@ export function getClerkErrorCode(error: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
+const NEW_EXTERNAL_ACCOUNT_CODE = "external_account_not_found";
+
+/**
+ * Tells apart "this Google account has no user yet" from a real failure.
+ *
+ * Clerk documents `external_account_not_found` (404) as the normal answer for
+ * transfer flows: the external account exists but no user was created for it
+ * yet. Treating it as an error would abort a first-time Google sign-up, so the
+ * Google hook uses this to switch to the sign-up transfer instead.
+ */
+export function isNewExternalAccount(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const reason = (error as { reason?: unknown }).reason;
+
+  if (reason === NEW_EXTERNAL_ACCOUNT_CODE) {
+    return true;
+  }
+
+  return getClerkErrorCode(error) === NEW_EXTERNAL_ACCOUNT_CODE;
+}
+
 /**
  * Turns a Clerk error into a message a person can act on.
  */

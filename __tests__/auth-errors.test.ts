@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   describeAuthError,
   getClerkErrorCode,
+  isNewExternalAccount,
 } from "../src/utils/authErrors.ts";
 
 test("reads the first Clerk error code", () => {
@@ -99,6 +100,31 @@ test("explains a password that is too weak", () => {
     }),
     "Password terlalu lemah. Gunakan kombinasi yang lebih kuat.",
   );
+});
+
+test("recognises a Google account that has no user yet", () => {
+  // Clerk answers 404 `external_account_not_found` for the transfer flow, so the
+  // callback payload can arrive either as a bare reason or as a Clerk error.
+  assert.equal(
+    isNewExternalAccount({ reason: "external_account_not_found" }),
+    true,
+  );
+  assert.equal(
+    isNewExternalAccount({
+      errors: [{ code: "external_account_not_found" }],
+    }),
+    true,
+  );
+});
+
+test("does not mistake other failures for a new Google account", () => {
+  assert.equal(isNewExternalAccount(undefined), false);
+  assert.equal(isNewExternalAccount("external_account_not_found"), false);
+  assert.equal(
+    isNewExternalAccount({ errors: [{ code: "form_password_incorrect" }] }),
+    false,
+  );
+  assert.equal(isNewExternalAccount({ reason: "oauth_failure" }), false);
 });
 
 test("falls back for unknown or malformed errors", () => {

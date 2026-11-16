@@ -206,6 +206,23 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Spec/plan:** `docs/superpowers/specs/2026-11-15-clerk-auth-design.md`, `docs/superpowers/plans/2026-11-15-clerk-auth.md`.
 
+## 2026-11-16 - Google login for a brand-new account (transfer to sign-up)
+
+**Gejala:** login Google macet setelah memilih akun (browser tidak kembali ke app); log Clerk untuk percobaan itu berisi `{"flow":"sign_in","reason":"external_account_not_found","oauth_provider":"oauth_google","message":"The External Account was not found."}`.
+
+**Akar masalah:** Clerk mendokumentasikan `external_account_not_found` (404) sebagai jawaban **normal** untuk transfer flow ("the external account exists but no user has been created for it yet"), dan `transferable` default `true` di `signIn.create`. Jadi ini sinyal "user baru", bukan kegagalan. `useSSO()` dari `@clerk/expo/experimental` melakukan `(await client.signIn.reload({ rotatingTokenNonce })).__internal_future`; untuk akun Google baru tidak ada resource yang bisa dibaca, jadi alur berhenti sebelum `signUp.create({ transfer: true })` yang ada di bawahnya. Versi stabil `useSSO` memeriksa `firstFactorVerification.status === "transferable"` dan melanjutkan transfer, itulah bedanya.
+
+**Perbaikan (kode):**
+- `src/utils/authErrors.ts` - tambah `isNewExternalAccount(error)` (menerima bentuk `{ reason: "external_account_not_found" }` maupun `{ errors: [{ code }] }`). Tanpa import Clerk, tetap bisa diuji `node --test`.
+- `src/hooks/useGoogleSignIn.ts` - `useSignUp()` (Core 3) dipakai untuk `createAccountFromGoogle()`: `signUp.create({ transfer: true })` → `signUp.status === "complete"` → `signUp.finalize()` → sukses. Dipanggil dari dua tempat: catch bila error `external_account_not_found`, dan bila browser kembali `success` tapi tanpa sesi. Log `__DEV__` bertanda `[google-sign-in]` mencetak `authSessionResult`, `signIn.status`, `firstFactorVerification.status`, `signUp.status`, `signUp.missingFields` supaya penyebab bisa dibaca saat macet.
+- `__tests__/auth-errors.test.ts` - 2 test baru (81 total). Ditulis RED dulu.
+
+**Konfigurasi Clerk:** allowlist redirect sekarang berisi `freedfinance://sso-callback` dan `exp://192.168.1.5:8081/--/sso-callback` (Expo Go). Entri `exp://` mengandung IP LAN dev server, jadi **basi begitu IP berubah**, dan MCP tidak punya tool hapus (hapus manual di Dashboard → Native applications → Allowlist for mobile SSO redirect). Dev build memakai `freedfinance://sso-callback` yang permanen.
+
+**Koreksi data lama:** `user_model.first_name.required` saat ini **false** (catatan 2026-11-15 menulis true); `last_name` mati. `auth_password.required = true` **tidak** memblokir pendaftaran Google (konfigurasi default Clerk memang begitu).
+
+**Verifikasi:** `npm run verify` exit 0 (guard design PASS, 81/81 test, `tsc --noEmit` bersih). **Belum diuji ulang di HP** setelah perbaikan ini.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
