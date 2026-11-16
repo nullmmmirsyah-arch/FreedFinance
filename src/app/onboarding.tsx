@@ -32,6 +32,7 @@ import {
   IconButton,
   IconTile,
   Input,
+  PaymentIntervalField,
   presetIcon,
   Screen,
   StatusBanner,
@@ -43,6 +44,8 @@ import { useAuthUser } from "@/hooks/useAuthUser";
 import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
 import {
   calculateFreeSpending,
+  formatIntervalShort,
+  monthlyEquivalentCents,
   sumObligations,
 } from "@/mocks/onboardingMath.ts";
 import { OBLIGATION_PRESETS } from "@/mocks/onboardingPresets.ts";
@@ -406,11 +409,11 @@ export default function OnboardingRoute() {
 
           <View className="gap-1">
             <AppText variant="heading">
-              Pilih kewajiban rutin bulanan
+              Pilih kewajiban rutin
             </AppText>
             <AppText variant="caption" tone="muted">
-              Kewajiban adalah pos wajib yang harus dibayar setiap bulan agar
-              hidup tetap tenang tanpa beban.
+              Kewajiban adalah pos wajib. Atur ritme bayarnya — tahunan atau
+              per beberapa bulan otomatis dirata-ratakan ke bulanan.
             </AppText>
           </View>
 
@@ -428,7 +431,7 @@ export default function OnboardingRoute() {
                   selected={count > 0}
                   count={count}
                   icon={Icon}
-                  meta={formatIDRCompact(preset.amountCents)}
+                  meta={formatIDRCompact(preset.amountCents) + " /bln"}
                   showCheck
                   onPress={() => actions.toggleObligation(preset)}
                 >
@@ -513,8 +516,23 @@ export default function OnboardingRoute() {
                               tone="muted"
                               tabular
                             >
-                              {formatIDR(obligation.amountCents)} / bln
+                              {formatIDR(obligation.amountCents)} /{" "}
+                              {formatIntervalShort(
+                                obligation.intervalUnit,
+                                obligation.intervalCount,
+                              )}
                             </AppText>
+                            {obligation.intervalUnit !== "month" ||
+                            obligation.intervalCount !== 1 ? (
+                              <AppText
+                                variant="caption"
+                                tone="muted"
+                                tabular
+                              >
+                                ≈ {formatIDR(monthlyEquivalentCents(obligation))}{" "}
+                                / bln
+                              </AppText>
+                            ) : null}
                           </View>
                           {isEditing ? (
                             <ChevronUp
@@ -559,12 +577,27 @@ export default function OnboardingRoute() {
 
                             <Input
                               variant="amount"
-                              label="Nominal bulanan"
+                              label="Nominal per pembayaran"
                               value={obligation.amountCents}
                               onValueChange={(cents) =>
                                 actions.setObligationAmount(
                                   obligation.id,
                                   cents,
+                                )
+                              }
+                            />
+
+                            <PaymentIntervalField
+                              unit={obligation.intervalUnit}
+                              count={obligation.intervalCount}
+                              monthlyEquivalentCents={monthlyEquivalentCents(
+                                obligation,
+                              )}
+                              onChange={(unit, count) =>
+                                actions.setObligationInterval(
+                                  obligation.id,
+                                  unit,
+                                  count,
                                 )
                               }
                             />
@@ -605,10 +638,16 @@ export default function OnboardingRoute() {
                     );
                   })}
 
-                  <View className="flex-row items-center justify-between gap-3 rounded-xl bg-primary-container px-3 py-3 dark:bg-primary-container-dark">
-                    <AppText variant="label">Total Kewajiban</AppText>
-                    <AppText variant="title" tabular>
-                      {formatIDR(obligationsTotal)}
+                  <View className="gap-1 rounded-xl bg-primary-container px-3 py-3 dark:bg-primary-container-dark">
+                    <View className="flex-row items-center justify-between gap-3">
+                      <AppText variant="label">Cadangan bulanan</AppText>
+                      <AppText variant="title" tabular>
+                        {formatIDR(obligationsTotal)}
+                      </AppText>
+                    </View>
+                    <AppText variant="caption" tone="muted">
+                      Kewajiban tahunan dan per beberapa bulan sudah
+                      dirata-ratakan ke bulanan.
                     </AppText>
                   </View>
                 </View>
