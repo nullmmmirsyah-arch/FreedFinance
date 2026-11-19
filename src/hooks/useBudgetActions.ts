@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import type { OptimisticLocalStore } from "convex/browser";
 import { ConvexError } from "convex/values";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -13,6 +13,7 @@ import {
   type ObligationUnit,
 } from "../../convex/lib/money";
 import { presetById } from "../../convex/lib/presets";
+import { OPTIMISTIC_ID_PREFIX } from "../utils/budgetDraft";
 import type { BudgetRow, BudgetView } from "./useBudget";
 
 // Lapisan aksi anggaran: satu useMutation per api.onboarding.*. Error logis
@@ -135,7 +136,7 @@ function toggleOptimistic(
     -1,
   );
   const optimisticRow: BudgetRow = {
-    id: `optimistic:toggle:${args.presetId}` as unknown as Id<"obligations">,
+    id: `${OPTIMISTIC_ID_PREFIX}toggle:${args.presetId}` as unknown as Id<"obligations">,
     presetId: preset.id,
     label: preset.label,
     amountCents: preset.amountCents,
@@ -177,6 +178,7 @@ function toObligationId(id: string): Id<"obligations"> {
 
 export function useBudgetActions(): BudgetActions {
   const [error, setError] = useState<BudgetActionError>(null);
+  const failedKeyRef = useRef<string | null>(null);
 
   const setIncomeMutation = useMutation(api.onboarding.setIncome);
   const setSavingsMutation = useMutation(api.onboarding.setSavings);
@@ -195,15 +197,24 @@ export function useBudgetActions(): BudgetActions {
 
   type ActionOutcome<T> = { ok: true; value: T } | { ok: false };
 
-  // Error hanya dibersihkan oleh keberhasilan berikutnya, bukan saat kiriman
-  // baru dimulai — kegagalan tidak boleh hilang hanya karena ada kiriman lain.
-  function run<T>(action: () => Promise<T>): Promise<ActionOutcome<T>> {
+  // Error dicatat per key aksi: hanya keberhasilan untuk key yang tadi gagal
+  // yang membersihkan banner. Kalau semua keberhasilan membersihkannya,
+  // kegagalan menyimpan satu field bisa hilang diam-diam karena field lain
+  // berhasil disimpan.
+  function run<T>(
+    key: string,
+    action: () => Promise<T>,
+  ): Promise<ActionOutcome<T>> {
     return action().then(
       (value) => {
-        setError(null);
+        if (failedKeyRef.current === key) {
+          failedKeyRef.current = null;
+          setError(null);
+        }
         return { ok: true as const, value };
       },
       (caught: unknown) => {
+        failedKeyRef.current = key;
         setError(toActionError(caught));
         return { ok: false as const };
       },
@@ -213,39 +224,46 @@ export function useBudgetActions(): BudgetActions {
   return {
     error,
     setIncome: (cents: Cents) =>
-      run(() => setIncomeMutation({ cents })).then((result) => result.ok),
+      run("income", () => setIncomeMutation({ cents })).then(
+        (result) => result.ok,
+      ),
     setSavings: (cents: Cents) =>
-      run(() => setSavingsMutation({ cents })).then((result) => result.ok),
+      run("savings", () => setSavingsMutation({ cents })).then(
+        (result) => result.ok,
+      ),
     toggleObligation: (presetId: string) =>
-      run(() => toggleObligation({ presetId })).then((result) => result.ok),
+      run(`toggle:${presetId}`, () => toggleObligation({ presetId })).then(
+        (result) => result.ok,
+      ),
     addCustomObligation: (): Promise<string | null> =>
-      run(() => addCustomMutation({})).then((result) =>
+      run("add", () => addCustomMutation({})).then((result) =>
         result.ok ? result.value : null,
       ),
     duplicateObligation: (id: string): Promise<string | null> =>
-      run(() => duplicateMutation({ id: toObligationId(id) })).then((result) =>
-        result.ok ? result.value : null,
-      ),
+      run(`duplicate:${id}`, () =>
+        duplicateMutation({ id: toObligationId(id) }),
+      ).then((result) => (result.ok ? result.value : null)),
     removeObligation: (id: string) =>
-      run(() => removeObligation({ id: toObligationId(id) })).then(
-        (result) => result.ok,
-      ),
+      run(`remove:${id}`, () =>
+        removeObligation({ id: toObligationId(id) }),
+      ).then((result) => result.ok),
     renameObligation: (id: string, label: string) =>
-      run(() => renameMutation({ id: toObligationId(id), label })).then(
-        (result) => result.ok,
-      ),
+      run(`label:${id}`, () =>
+        renameMutation({ id: toObligationId(id), label }),
+      ).then((result) => result.ok),
     setObligationAmount: (id: string, cents: Cents) =>
-      run(() => setAmountMutation({ id: toObligationId(id), cents })).then(
-        (result) => result.ok,
-      ),
+      run(`amount:${id}`, () =>
+        setAmountMutation({ id: toObligationId(id), cents }),
+      ).then((result) => result.ok),
     setObligationInterval: (id: string, unit: ObligationUnit, count: number) =>
-      run(() =>
+      run(`interval:${id}`, () =>
         setIntervalMutation({ id: toObligationId(id), unit, count }),
       ).then((result) => result.ok),
     complete: (): Promise<number | null> =>
-      run(() => completeMutation({})).then((result) =>
+      run("complete", () => completeMutation({})).then((result) =>
         result.ok ? result.value : null,
       ),
-    reset: () => run(() => resetMutation({})).then((result) => result.ok),
+    reset: () =>
+      run("reset", () => resetMutation({})).then((result) => result.ok),
   };
 }

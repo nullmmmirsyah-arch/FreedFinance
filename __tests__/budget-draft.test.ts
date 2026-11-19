@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mergeDraftField, isStorableCents } from "../src/utils/budgetDraft.ts";
+import {
+  mergeDraftField,
+  isStorableCents,
+  isOptimisticId,
+} from "../src/utils/budgetDraft.ts";
 import { MAX_CENTS } from "../convex/lib/money.ts";
 
 // Aturan gabungan draft vs server: nilai pending (draft lokal) selalu
@@ -45,4 +49,12 @@ test("menolak nominal negatif dan bukan bilangan bulat", () => {
   assert.equal(isStorableCents(1.5), false);
   assert.equal(isStorableCents(Number.NaN), false);
   assert.equal(isStorableCents(Number.POSITIVE_INFINITY), false);
+});
+
+// Baris optimistic insert belum punya id server; setter draft harus mengabaikan
+// id itu supaya tidak mengirim mutation yang pasti ditolak.
+
+test("mengenali id baris optimistis", () => {
+  assert.equal(isOptimisticId("optimistic:toggle:listrik"), true);
+  assert.equal(isOptimisticId("jd7abc123"), false);
 });

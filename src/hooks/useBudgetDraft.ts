@@ -6,7 +6,11 @@ import {
   monthlyEquivalentCents,
   sumObligations,
 } from "../../convex/lib/money";
-import { isStorableCents, mergeDraftField } from "../utils/budgetDraft";
+import {
+  isOptimisticId,
+  isStorableCents,
+  mergeDraftField,
+} from "../utils/budgetDraft";
 import type { BudgetActions } from "./useBudgetActions";
 import type { BudgetRow, BudgetView } from "./useBudget";
 
@@ -167,6 +171,8 @@ export function useBudgetDraft(
   }
 
   function renameObligation(id: string, label: string): void {
+    // Baris optimistis belum punya id server; kiriman ke id itu pasti ditolak.
+    if (isOptimisticId(id)) return;
     setPendings((prev) => ({
       ...prev,
       obligations: {
@@ -184,6 +190,7 @@ export function useBudgetDraft(
   }
 
   function setObligationAmount(id: string, cents: number): void {
+    if (isOptimisticId(id)) return;
     if (!isStorableCents(cents)) return;
     setPendings((prev) => ({
       ...prev,
@@ -208,6 +215,7 @@ export function useBudgetDraft(
     unit: ObligationUnit,
     count: number,
   ): void {
+    if (isOptimisticId(id)) return;
     setPendings((prev) => ({
       ...prev,
       obligations: {

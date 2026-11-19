@@ -44,8 +44,10 @@ import { useBudget } from "@/hooks/useBudget";
 import { useBudgetActions } from "@/hooks/useBudgetActions";
 import { useBudgetDraft } from "@/hooks/useBudgetDraft";
 import { useHousehold } from "@/hooks/useHousehold";
+import { MAX_LABEL_LENGTH } from "../../convex/lib/budgetRules";
 import { formatIntervalShort } from "../../convex/lib/money";
 import { OBLIGATION_PRESETS } from "../../convex/lib/presets";
+import { isOptimisticId } from "@/utils/budgetDraft";
 import { formatIDR, formatIDRCompact } from "@/utils/currency";
 
 const TOTAL_STEPS = 6;
@@ -108,6 +110,7 @@ type StepActionsProps = {
   onNext: () => void;
   nextLabel?: string;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 function StepActions({
@@ -115,15 +118,22 @@ function StepActions({
   onNext,
   nextLabel = "Lanjut",
   disabled = false,
+  loading = false,
 }: StepActionsProps) {
   return (
     <View className="flex-row items-center gap-3">
-      <Button variant="secondary" className="w-1/3" onPress={onBack}>
+      <Button
+        variant="secondary"
+        className="w-1/3"
+        disabled={loading}
+        onPress={onBack}
+      >
         Kembali
       </Button>
       <Button
         className="flex-1"
-        disabled={disabled}
+        disabled={disabled || loading}
+        loading={loading}
         iconRight={ArrowRight}
         onPress={onNext}
       >
@@ -144,6 +154,7 @@ export default function OnboardingRoute() {
   const [editingObligationId, setEditingObligationId] = useState<string | null>(
     null,
   );
+  const [completing, setCompleting] = useState(false);
 
   const freeSpending = draft.freeSpendingCents;
   const obligationsTotal = draft.monthlyObligationCents;
@@ -164,14 +175,16 @@ export default function OnboardingRoute() {
   }
 
   async function handleCreateAccount() {
-    if (isNegative) {
+    if (isNegative || completing) {
       return;
     }
 
     // Kiriman tertunda dikirim lebih dulu; Convex memproses mutation satu
     // klien secara berurutan, jadi `complete` melihat nilai terbaru.
     draft.flush();
+    setCompleting(true);
     const completed = await actions.complete();
+    setCompleting(false);
     if (completed === null) {
       return;
     }
@@ -499,6 +512,9 @@ export default function OnboardingRoute() {
                       obligation.label.trim() || "Kewajiban";
                     const isEditing =
                       editingObligationId === obligation.id;
+                    // Baris hasil optimistic insert belum punya id server;
+                    // jangan tawarkan edit/hapus sampai baris asli datang.
+                    const isOptimistic = isOptimisticId(obligation.id);
                     const rowClasses = [
                       "rounded-xl border",
                       isEditing
@@ -511,7 +527,11 @@ export default function OnboardingRoute() {
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Ubah ${displayName}`}
-                          accessibilityState={{ expanded: isEditing }}
+                          accessibilityState={{
+                            expanded: isEditing,
+                            disabled: isOptimistic,
+                          }}
+                          disabled={isOptimistic}
                           className="flex-row items-center gap-2.5 px-3 py-2.5"
                           onPress={() =>
                             setEditingObligationId(
@@ -554,7 +574,7 @@ export default function OnboardingRoute() {
                               </AppText>
                             ) : null}
                           </View>
-                          {isEditing ? (
+                          {isOptimistic ? null : isEditing ? (
                             <ChevronUp
                               color={colors.primary}
                               size={18}
@@ -567,17 +587,19 @@ export default function OnboardingRoute() {
                               strokeWidth={2.4}
                             />
                           )}
-                          <IconButton
-                            icon={X}
-                            tone="neutral"
-                            size="sm"
-                            accessibilityLabel={`Hapus ${displayName}`}
-                            onPress={() => {
-                              draft.discardObligation(obligation.id);
-                              setEditingObligationId(null);
-                              void actions.removeObligation(obligation.id);
-                            }}
-                          />
+                          {isOptimistic ? null : (
+                            <IconButton
+                              icon={X}
+                              tone="neutral"
+                              size="sm"
+                              accessibilityLabel={`Hapus ${displayName}`}
+                              onPress={() => {
+                                draft.discardObligation(obligation.id);
+                                setEditingObligationId(null);
+                                void actions.removeObligation(obligation.id);
+                              }}
+                            />
+                          )}
                         </Pressable>
 
                         {isEditing ? (
@@ -586,6 +608,7 @@ export default function OnboardingRoute() {
                               label="Nama kewajiban"
                               placeholder="Listrik"
                               value={obligation.label}
+                              maxLength={MAX_LABEL_LENGTH}
                               onChangeText={(text) =>
                                 draft.renameObligation(obligation.id, text)
                               }
@@ -940,6 +963,7 @@ export default function OnboardingRoute() {
             onNext={handleCreateAccount}
             nextLabel="Selesaikan"
             disabled={!canContinue}
+            loading={completing}
           />
         </View>
       ) : null}

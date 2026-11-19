@@ -59,6 +59,13 @@ export default function HomeRoute() {
   }
 
   const data = budget.data;
+
+  // Owner bisa mereset onboarding saat anggota sedang di beranda. Tanpa gate
+  // ini anggota melihat Rp 0 berlabel "Aman" tanpa jalan kembali ke onboarding.
+  if (data.budget.completedAt === null) {
+    return <Redirect href="/onboarding" />;
+  }
+
   const freeSpending = data.freeSpendingCents;
   const isNegative = freeSpending < 0;
 
@@ -107,7 +114,7 @@ export default function HomeRoute() {
                 Pemasukan bulanan
               </AppText>
               <AppText variant="label" tabular>
-                {formatIDR(data!.budget.incomeCents)}
+                {formatIDR(data.budget.incomeCents)}
               </AppText>
             </View>
             <View className="flex-row items-center justify-between gap-3">
@@ -122,7 +129,7 @@ export default function HomeRoute() {
                 </AppText>
               </View>
               <AppText variant="label" tabular>
-                {formatIDR(data!.budget.savingsCents)}
+                {formatIDR(data.budget.savingsCents)}
               </AppText>
             </View>
           </View>

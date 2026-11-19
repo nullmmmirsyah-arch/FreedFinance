@@ -10,6 +10,7 @@ import {
   INVITE_CODE_LENGTH,
   MAX_HOUSEHOLD_NAME,
   MAX_MEMBERS,
+  normalizeInviteCode,
 } from "../../convex/lib/householdRules";
 import {
   AppHeader,
@@ -66,28 +67,63 @@ export default function HouseholdRoute() {
   const [newName, setNewName] = useState("Keluarga Saya");
   const [code, setCode] = useState("");
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  const [resetArmed, setResetArmed] = useState(false);
-  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Reset dan keluar butuh dua ketukan. Satu state + satu timer supaya
+  // konfirmasi aksi sebelumnya tidak tertinggal saat aksi lain dijalankan.
+  const [armed, setArmed] = useState<"reset" | "leave" | null>(null);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ref, bukan state: dua ketukan dalam frame yang sama sama-sama melihat
+  // `busy === null` dari closure lama dan akan mengirim dua mutation.
+  const busyRef = useRef<Busy>(null);
 
   useEffect(() => {
     return () => {
-      if (resetTimer.current !== null) clearTimeout(resetTimer.current);
+      if (armTimer.current !== null) clearTimeout(armTimer.current);
     };
   }, []);
+
+  function disarm() {
+    if (armTimer.current !== null) {
+      clearTimeout(armTimer.current);
+      armTimer.current = null;
+    }
+    setArmed(null);
+  }
+
+  function arm(next: "reset" | "leave") {
+    setArmed(next);
+    if (armTimer.current !== null) clearTimeout(armTimer.current);
+    armTimer.current = setTimeout(() => {
+      armTimer.current = null;
+      setArmed(null);
+    }, 5000);
+  }
+
+  // Gate "/" memakai <Redirect>, jadi pengguna baru tidak punya riwayat;
+  // router.back() akan menjadi no-op. Fallback ke gate.
+  function goBack() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/");
+  }
 
   const isOwner = household.data?.role === "owner";
   const householdName = household.data?.household.name ?? "";
   const nameValue = nameDraft ?? householdName;
 
   async function run(label: Exclude<Busy, null>, action: () => Promise<void>) {
-    if (busy !== null) return;
+    if (busyRef.current !== null) return;
+    busyRef.current = label;
     setBusy(label);
     setError(null);
+    disarm();
     try {
       await action();
     } catch (caught) {
       setError(toMessage(caught));
     } finally {
+      busyRef.current = null;
       setBusy(null);
     }
   }
@@ -121,22 +157,23 @@ export default function HouseholdRoute() {
     });
   }
 
-  function handleLeave() {
+  function handleLeavePress() {
+    if (armed !== "leave") {
+      arm("leave");
+      return;
+    }
+    disarm();
     void run("leave", async () => {
       await leaveHousehold({});
     });
   }
 
   function handleResetPress() {
-    if (!resetArmed) {
-      setResetArmed(true);
-      if (resetTimer.current !== null) clearTimeout(resetTimer.current);
-      resetTimer.current = setTimeout(() => setResetArmed(false), 5000);
+    if (armed !== "reset") {
+      arm("reset");
       return;
     }
-
-    if (resetTimer.current !== null) clearTimeout(resetTimer.current);
-    setResetArmed(false);
+    disarm();
     void run("reset", async () => {
       const ok = await budgetActions.reset();
       if (ok) router.replace("/onboarding");
@@ -165,7 +202,7 @@ export default function HouseholdRoute() {
   if (household.data === null) {
     return (
       <Screen>
-        <AppHeader title="Rumah Tangga" onBack={() => router.back()} />
+        <AppHeader title="Rumah Tangga" onBack={goBack} />
         {errorBanner}
 
         <Card variant="elevated">
@@ -213,7 +250,7 @@ export default function HouseholdRoute() {
               label="Kode undangan"
               placeholder="ABCD2345"
               value={code}
-              onChangeText={(text) => setCode(text.toUpperCase())}
+              onChangeText={(text) => setCode(normalizeInviteCode(text))}
               maxLength={INVITE_CODE_LENGTH}
               autoCapitalize="characters"
               autoCorrect={false}
@@ -238,7 +275,7 @@ export default function HouseholdRoute() {
 
   return (
     <Screen>
-      <AppHeader title="Rumah Tangga" onBack={() => router.back()} />
+      <AppHeader title="Rumah Tangga" onBack={goBack} />
       {errorBanner}
 
       <Card variant="elevated">
@@ -350,7 +387,7 @@ export default function HouseholdRoute() {
           disabled={busy !== null}
           onPress={handleResetPress}
         >
-          {resetArmed ? "Yakin? Ketuk lagi" : "Reset Onboarding"}
+          {armed === "reset" ? "Yakin? Ketuk lagi" : "Reset Onboarding"}
         </Button>
       ) : (
         <Button
@@ -359,9 +396,9 @@ export default function HouseholdRoute() {
           iconLeft={LogOut}
           loading={busy === "leave"}
           disabled={busy !== null}
-          onPress={handleLeave}
+          onPress={handleLeavePress}
         >
-          Keluar dari rumah tangga
+          {armed === "leave" ? "Yakin? Ketuk lagi" : "Keluar dari rumah tangga"}
         </Button>
       )}
 

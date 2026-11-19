@@ -30,7 +30,14 @@ export default function Index() {
     return null;
   }
 
-  if (budget.data?.budget.completedAt == null) {
+  // Keanggotaan ada tetapi dokumen anggaran tidak (invariant yang seharusnya
+  // tidak terjadi). Ke /household, BUKAN /onboarding: onboarding memantulkan
+  // balik ke sini saat anggaran null, sehingga keduanya berputar tanpa akhir.
+  if (budget.data === null) {
+    return <Redirect href="/household" />;
+  }
+
+  if (budget.data.budget.completedAt === null) {
     return <Redirect href="/onboarding" />;
   }
 
