@@ -1,5 +1,13 @@
-import type { ObligationPreset } from "./types.ts";
+import type { Cents } from "./money.ts";
 
+export type ObligationPreset = {
+  id: string;
+  label: string;
+  amountCents: Cents;
+};
+
+// Preset kewajiban kanonik onboarding. Nominal adalah sen bulanan (integer,
+// tanpa float) dan dipindahkan apa adanya dari mock store.
 export const OBLIGATION_PRESETS: ObligationPreset[] = [
   { id: "listrik", label: "Listrik", amountCents: 30_000_000 },
   { id: "air", label: "Air", amountCents: 15_000_000 },
@@ -10,3 +18,7 @@ export const OBLIGATION_PRESETS: ObligationPreset[] = [
   { id: "dapur", label: "Belanja Dapur", amountCents: 100_000_000 },
   { id: "pendidikan", label: "Pendidikan", amountCents: 50_000_000 },
 ];
+
+export function presetById(id: string): ObligationPreset | null {
+  return OBLIGATION_PRESETS.find((preset) => preset.id === id) ?? null;
+}

@@ -5,7 +5,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 ## Status
 
 - Expo SDK 58 app (RN 0.88.1, React 19.3.0) using Expo Router with the `src/app` root.
-- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. `src/app/index.tsx` adalah gate sesi Clerk/onboarding; auth memakai Clerk (`useAuthUser`), onboarding masih memakai `src/mocks` (Convex). Living style guide ada di `src/app/styleguide.tsx`.
+- Styling: NativeWind v5 (CSS-first). Design tokens live in `@theme` in `global.css`; UI is built only from `src/components/ui`. Auth is Clerk (`useAuthUser`); all data now comes from Convex (`src/hooks/use*`), and `src/app/index.tsx` is the single session/onboarding gate. `src/mocks/**` has been removed. Living style guide ada di `src/app/styleguide.tsx`.
 - Guardrails: `DESIGN.md` (rules), `AGENTS.md` §Design System (contract), `npm run check:design` (R1–R5).
 
 ## 2026-11-11 — NativeWind v5 setup (wiring only)
@@ -262,9 +262,33 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Masih terbuka:** dev build native untuk Google (ditunda), instance production + `clerk deploy` (belum), plugin `@clerk/expo` dan `expo-secure-store` belum ada di `app.json`, `android.package`/`ios.bundleIdentifier` belum diisi, dan uji manual daftar + kode email, Device Trust, sesi setelah reload, serta tombol Keluar.
 
+## 2026-11-19 — Backend Convex + rumah tangga bersama
+
+**Goal:** mengganti `src/mocks/**` dengan backend Convex sungguhan (gratis, tanpa kartu kredit) yang menyimpan satu anggaran rumah tangga untuk beberapa akun Clerk.
+
+**Skema (`convex/schema.ts`):** `households` (`name`, `inviteCode` unik, `createdByClerkId`, `createdAt`), `memberships` (`householdId`, `clerkUserId` unik, `email?`, `displayName`, `role` owner/member, `joinedAt`), `budgets` (satu per rumah tangga: `incomeCents`, `savingsCents`, `completedAt`, `updatedAt`), `obligations` (`householdId`, `presetId?`, `label`, `amountCents`, `intervalUnit`, `intervalCount`, `sortKey`). Semua uang integer sen; tidak ada angka turunan yang disimpan — Uang Bebas dihitung saat query.
+
+**Fungsi publik (18):**
+- `households.current|create|join|rename|rotateInviteCode|leave`. `householdId` selalu dari membership pemanggil, tidak pernah dari argumen. Owner tidak bisa keluar; tidak ada transfer kepemilikan atau hapus rumah tangga di v1.
+- `budget.current` (query, `null` bila belum ada keanggotaan).
+- `onboarding.setIncome|setSavings|toggleObligation|addCustomObligation|duplicateObligation|removeObligation|renameObligation|setObligationAmount|setObligationInterval|complete|reset`.
+
+**Aturan yang mengikat:** undangan 8 karakter alfabet tanpa I/O/0/1, maksimal 10 anggota; nama rumah tangga 1–40 karakter; `complete()` menolak Uang Bebas negatif dan idempoten; `reset` owner-only; semua mutation memverifikasi identitas + keanggotaan.
+
+**Client:** `src/providers/ConvexClientProvider.tsx` (`ConvexProviderWithClerk`), `src/hooks/useHousehold|useBudget|useBudgetActions|useBudgetDraft`, `src/utils/budgetDraft.ts`, `src/utils/intervalInput.ts`. Draft mengetik lokal lalu mengirim dengan debounce 400 ms (satu timer per field), `flush()` saat pindah langkah/blur/unmount, optimistic update untuk toggle/hapus, error logis dipetakan ke copy Indonesia. Nilai di luar `MAX_CENTS` ditolak sebelum masuk state supaya render tidak melempar.
+
+**Layar:** `onboarding.tsx` menulis ke Convex (tanpa input "Nama akun"; reset pindah ke `/household`), `home.tsx` membaca Convex + ikon `Users` ke `/household` (tombol reset dev dihapus), `household.tsx` baru (buat/gabung, ubah nama owner, kode undangan + ganti kode owner, daftar anggota, reset onboarding owner dua ketukan, keluar untuk member), `index.tsx` gate tunggal berbasis `useConvexAuth` + data Convex.
+
+**Deployment dev:** `dev:first-fennec-46` (Convex cloud), `CLERK_FRONTEND_API_URL` disetel di dashboard. `.env.local` dibuat otomatis oleh Convex CLI dan gitignored. **Backup pertama:** snapshot `npx convex export` disimpan di `C:\Users\Muhammad Mirsyah\AppData\Local\Temp\opencode\convex-backup-2026-11-19.zip` (di luar repo).
+
+**Verifikasi:** `npm run verify` exit 0 (guard design PASS, 99/99 test, `tsc --noEmit` bersih); `expo export --platform web` exit 0 dan memuat rute `household`; skema + 18 fungsi terverifikasi live. **Belum diuji manual:** alur dua akun Clerk nyata (buat → onboarding → beranda → gabung → edit real-time), reset onboarding, rotate kode, keluar member.
+
+**Masih terbuka:** uji dua akun nyata, instance production + `clerk deploy`, ekspor backup terjadwal. Temuan review layar (gate `budget === null`, baris optimistis read-only, `maxLength` label, aturan `shouldClearError` + banner yang bisa ditutup, gate `completedAt` di beranda dengan jalan keluar ke `/household` dari onboarding, back guard/konfirmasi keluar di `/household`, normalisasi kode undangan) sudah diperbaiki; sisa minor: spinner saat query memuat, kemungkinan kilasan form setelah create/join (perlu uji manual), dan mutation "buat anggaran" untuk keadaan invariant tanpa dokumen anggaran.
+
 ## Next up
 
 - Convert screens from `StyleSheet.create` to `className` as they get built.
-- Ganti `src/mocks/**` (tinggal Convex) dengan Convex asli memakai peta di `src/mocks/README.md`. Pindahkan dulu `parseIntervalCount`/`monthlyEquivalentCents` ke modul domain bersama supaya `src/components/ui` tidak bergantung pada `src/mocks`.
+- Manual check alur dua akun (buat/gabung rumah tangga, edit real-time, rotate kode, keluar member) di web + HP.
 - Manual check ritme kewajiban (tiap 2 pekan, tahunan) di HP.
+- Siapkan instance Convex production + backup terjadwal sebelum dipakai keluarga.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.

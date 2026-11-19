@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react-native";
+import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { useThemeColors } from "@/hooks/useThemeColors";
 
@@ -37,6 +37,8 @@ export type StatusBannerProps = {
   title?: string;
   children: ReactNode;
   className?: string;
+  /** Bila diisi, banner menampilkan tombol tutup. */
+  onDismiss?: () => void;
 };
 
 export function StatusBanner({
@@ -44,6 +46,7 @@ export function StatusBanner({
   title,
   children,
   className,
+  onDismiss,
 }: StatusBannerProps) {
   const colors = useThemeColors();
   const config = TONES[tone];
@@ -70,6 +73,17 @@ export function StatusBanner({
           {children}
         </AppText>
       </View>
+      {onDismiss ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tutup pesan"
+          className="p-2"
+          hitSlop={8}
+          onPress={onDismiss}
+        >
+          <X color={colors[config.icon]} size={16} strokeWidth={2.4} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

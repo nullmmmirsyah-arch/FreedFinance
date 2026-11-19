@@ -49,7 +49,7 @@ import { Stepper } from "@/components/ui/Stepper";
 import { TransactionItem } from "@/components/ui/TransactionItem";
 import { colors } from "@/constants/theme";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import type { ObligationUnit } from "@/mocks/types.ts";
+import type { ObligationUnit } from "../../convex/lib/money";
 import { formatIDR } from "@/utils/currency";
 
 const GALLERY_ICONS = [

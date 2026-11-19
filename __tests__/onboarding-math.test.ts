@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  MAX_CENTS,
+  assertCents,
+  assertNonNegativeCents,
   calculateFreeSpending,
   formatIntervalShort,
   monthlyEquivalentCents,
-  parseIntervalCount,
-  sanitizeIntervalInput,
   sumObligations,
-} from "../src/mocks/onboardingMath.ts";
-import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
+} from "../convex/lib/money.ts";
+import { OBLIGATION_PRESETS } from "../convex/lib/presets.ts";
 
 const listrik = {
   id: "listrik",
@@ -231,26 +232,28 @@ test("formats interval labels", () => {
   assert.equal(formatIntervalShort("year", 1), "tahun");
 });
 
-test("parses interval input", () => {
-  assert.equal(parseIntervalCount("3"), 3);
-  assert.equal(parseIntervalCount(" 3 "), 3);
-  assert.equal(parseIntervalCount("12"), 12);
-  assert.equal(parseIntervalCount(""), null);
-  assert.equal(parseIntervalCount("0"), null);
-  assert.equal(parseIntervalCount("13"), null);
-  assert.equal(parseIntervalCount("1.5"), null);
-  assert.equal(parseIntervalCount("abc"), null);
+test("assertCents accepts integers within the storage bound", () => {
+  assert.doesNotThrow(() => assertCents(0));
+  assert.doesNotThrow(() => assertCents(MAX_CENTS));
+  assert.doesNotThrow(() => assertCents(-MAX_CENTS));
 });
 
-test("sanitizes interval input without truncating", () => {
-  assert.equal(sanitizeIntervalInput("12a3"), "123");
-  assert.equal(sanitizeIntervalInput(" 2 "), "2");
-  assert.equal(sanitizeIntervalInput(""), "");
+test("assertCents rejects non-integers and out-of-bound magnitudes", () => {
+  assert.throws(() => assertCents(0.5), RangeError);
+  assert.throws(() => assertCents(MAX_CENTS + 1), RangeError);
+  assert.throws(() => assertCents(-(MAX_CENTS + 1)), RangeError);
 });
 
-test("three digits are rejected, not truncated to a valid value", () => {
-  assert.equal(parseIntervalCount("123"), null);
-  assert.equal(parseIntervalCount(sanitizeIntervalInput("123")), null);
+test("assertNonNegativeCents accepts zero up to MAX_CENTS", () => {
+  assert.doesNotThrow(() => assertNonNegativeCents(0));
+  assert.doesNotThrow(() => assertNonNegativeCents(MAX_CENTS));
+});
+
+test("assertNonNegativeCents rejects negatives and invalid cents", () => {
+  assert.throws(() => assertNonNegativeCents(-1), RangeError);
+  assert.throws(() => assertNonNegativeCents(-1.5), RangeError);
+  assert.throws(() => assertNonNegativeCents(1.5), RangeError);
+  assert.throws(() => assertNonNegativeCents(MAX_CENTS + 1), RangeError);
 });
 
 test("keeps the monthly equivalent exact for very large amounts", () => {

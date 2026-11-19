@@ -12,7 +12,6 @@ import {
   PiggyBank,
   Plus,
   ReceiptText,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
   Wallet,
@@ -41,14 +40,14 @@ import {
 } from "@/components/ui";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useAuthUser } from "@/hooks/useAuthUser";
-import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
-import {
-  calculateFreeSpending,
-  formatIntervalShort,
-  monthlyEquivalentCents,
-  sumObligations,
-} from "@/mocks/onboardingMath.ts";
-import { OBLIGATION_PRESETS } from "@/mocks/onboardingPresets.ts";
+import { useBudget } from "@/hooks/useBudget";
+import { useBudgetActions } from "@/hooks/useBudgetActions";
+import { useBudgetDraft } from "@/hooks/useBudgetDraft";
+import { useHousehold } from "@/hooks/useHousehold";
+import { MAX_LABEL_LENGTH } from "../../convex/lib/budgetRules";
+import { formatIntervalShort } from "../../convex/lib/money";
+import { OBLIGATION_PRESETS } from "../../convex/lib/presets";
+import { isOptimisticId } from "@/utils/budgetDraft";
 import { formatIDR, formatIDRCompact } from "@/utils/currency";
 
 const TOTAL_STEPS = 6;
@@ -111,6 +110,7 @@ type StepActionsProps = {
   onNext: () => void;
   nextLabel?: string;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 function StepActions({
@@ -118,15 +118,22 @@ function StepActions({
   onNext,
   nextLabel = "Lanjut",
   disabled = false,
+  loading = false,
 }: StepActionsProps) {
   return (
     <View className="flex-row items-center gap-3">
-      <Button variant="secondary" className="w-1/3" onPress={onBack}>
+      <Button
+        variant="secondary"
+        className="w-1/3"
+        disabled={loading}
+        onPress={onBack}
+      >
         Kembali
       </Button>
       <Button
         className="flex-1"
-        disabled={disabled}
+        disabled={disabled || loading}
+        loading={loading}
         iconRight={ArrowRight}
         onPress={onNext}
       >
@@ -138,17 +145,20 @@ function StepActions({
 
 export default function OnboardingRoute() {
   const { email, isLoaded, isSignedIn } = useAuthUser();
-  const { draft, account } = useMockState();
-  const actions = useMockActions();
+  const budget = useBudget();
+  const household = useHousehold();
+  const actions = useBudgetActions();
+  const draft = useBudgetDraft(budget.data, actions);
   const colors = useThemeColors();
   const [step, setStep] = useState(1);
-  const [accountName, setAccountName] = useState("Akun Utama");
   const [editingObligationId, setEditingObligationId] = useState<string | null>(
     null,
   );
+  const [completing, setCompleting] = useState(false);
 
-  const freeSpending = calculateFreeSpending(draft);
-  const obligationsTotal = sumObligations(draft.obligations);
+  const freeSpending = draft.freeSpendingCents;
+  const obligationsTotal = draft.monthlyObligationCents;
+  const householdName = household.data?.household.name ?? "Keluarga Saya";
   const isNegative = freeSpending < 0;
   const canContinue = step === 2 ? draft.incomeCents > 0 : !isNegative;
   const freeStatus = isNegative
@@ -159,26 +169,29 @@ export default function OnboardingRoute() {
 
   function goToStep(next: number) {
     Keyboard.dismiss();
+    draft.flush();
     setEditingObligationId(null);
     setStep(next);
   }
 
-  function handleCreateAccount() {
-    if (isNegative) {
+  async function handleCreateAccount() {
+    if (isNegative || completing) {
       return;
     }
 
-    actions.completeOnboarding({
-      name: accountName,
-      ownerEmail: email,
-    });
-    goToStep(6);
-  }
-
-  function handleResetOnboarding() {
-    actions.resetOnboarding();
-    setAccountName("Akun Utama");
-    goToStep(1);
+    // Kiriman tertunda dikirim lebih dulu; Convex memproses mutation satu
+    // klien secara berurutan, jadi `complete` melihat nilai terbaru.
+    draft.flush();
+    setCompleting(true);
+    try {
+      const completed = await actions.complete();
+      if (completed === null) {
+        return;
+      }
+      goToStep(6);
+    } finally {
+      setCompleting(false);
+    }
   }
 
   if (!isLoaded) {
@@ -188,6 +201,25 @@ export default function OnboardingRoute() {
   if (!isSignedIn) {
     return <Redirect href="/login" />;
   }
+
+  // Anggaran belum terbaca dari server; layar ini hanya bermakna bila ada.
+  if (budget.data === undefined) {
+    return null;
+  }
+
+  if (budget.data === null) {
+    return <Redirect href="/" />;
+  }
+
+  const actionErrorBanner = actions.error ? (
+    <StatusBanner
+      tone="warning"
+      title="Perubahan belum tersimpan"
+      onDismiss={actions.dismissError}
+    >
+      {actions.error.message}
+    </StatusBanner>
+  ) : null;
 
   const freeSpendingFooter =
     draft.incomeCents > 0 ? (
@@ -208,6 +240,12 @@ export default function OnboardingRoute() {
     <Screen>
       {step === 1 ? (
         <View className="gap-5 pt-2">
+          {/* Jalan keluar untuk anggota yang dilempar ke onboarding karena
+              pemilik mereset anggaran: tanpa ini layar ini tanpa pintu keluar. */}
+          <AppHeader
+            title="Onboarding"
+            onBack={() => router.replace("/household")}
+          />
           <StepProgress step={1} total={TOTAL_STEPS} />
 
           <Card variant="elevated">
@@ -297,7 +335,7 @@ export default function OnboardingRoute() {
           <View className="flex-row items-center justify-center gap-1.5">
             <ShieldCheck color={colors.primary} size={14} strokeWidth={2.2} />
             <AppText variant="caption" tone="muted">
-              Data tersimpan aman di memori mock
+              Data tersimpan aman dan tersinkron dengan keluarga
             </AppText>
           </View>
         </View>
@@ -338,7 +376,7 @@ export default function OnboardingRoute() {
                   label="Pemasukan bulanan"
                   placeholder="0"
                   value={draft.incomeCents}
-                  onValueChange={actions.setIncome}
+                  onValueChange={draft.setIncome}
                 />
                 <AppText variant="caption" tone="muted">
                   Dalam Rupiah per bulan. Nilai disimpan akurat dalam sen
@@ -356,7 +394,7 @@ export default function OnboardingRoute() {
                       key={preset}
                       tone="subtle"
                       selected={draft.incomeCents === preset}
-                      onPress={() => actions.setIncome(preset)}
+                      onPress={() => draft.setIncome(preset)}
                     >
                       {formatIDRCompact(preset)}
                     </Chip>
@@ -377,6 +415,8 @@ export default function OnboardingRoute() {
               </View>
             </View>
           </Card>
+
+          {actionErrorBanner}
 
           <StepActions
             onBack={() => goToStep(1)}
@@ -433,7 +473,10 @@ export default function OnboardingRoute() {
                   icon={Icon}
                   meta={formatIDRCompact(preset.amountCents) + " /bln"}
                   showCheck
-                  onPress={() => actions.toggleObligation(preset)}
+                  onPress={() => {
+                    draft.flush();
+                    void actions.toggleObligation(preset.id);
+                  }}
                 >
                   {preset.label}
                 </Chip>
@@ -442,9 +485,12 @@ export default function OnboardingRoute() {
             <Chip
               tone="subtle"
               icon={Plus}
-              onPress={() => {
-                const id = actions.addCustomObligation();
-                setEditingObligationId(id);
+              onPress={async () => {
+                draft.flush();
+                const id = await actions.addCustomObligation();
+                if (id) {
+                  setEditingObligationId(id);
+                }
               }}
             >
               Lainnya
@@ -479,6 +525,9 @@ export default function OnboardingRoute() {
                       obligation.label.trim() || "Kewajiban";
                     const isEditing =
                       editingObligationId === obligation.id;
+                    // Baris hasil optimistic insert belum punya id server;
+                    // jangan tawarkan edit/hapus sampai baris asli datang.
+                    const isOptimistic = isOptimisticId(obligation.id);
                     const rowClasses = [
                       "rounded-xl border",
                       isEditing
@@ -491,7 +540,11 @@ export default function OnboardingRoute() {
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Ubah ${displayName}`}
-                          accessibilityState={{ expanded: isEditing }}
+                          accessibilityState={{
+                            expanded: isEditing,
+                            disabled: isOptimistic,
+                          }}
+                          disabled={isOptimistic}
                           className="flex-row items-center gap-2.5 px-3 py-2.5"
                           onPress={() =>
                             setEditingObligationId(
@@ -529,12 +582,12 @@ export default function OnboardingRoute() {
                                 tone="muted"
                                 tabular
                               >
-                                ≈ {formatIDR(monthlyEquivalentCents(obligation))}{" "}
+                                ≈ {formatIDR(obligation.monthlyEquivalentCents)}{" "}
                                 / bln
                               </AppText>
                             ) : null}
                           </View>
-                          {isEditing ? (
+                          {isOptimistic ? null : isEditing ? (
                             <ChevronUp
                               color={colors.primary}
                               size={18}
@@ -547,16 +600,19 @@ export default function OnboardingRoute() {
                               strokeWidth={2.4}
                             />
                           )}
-                          <IconButton
-                            icon={X}
-                            tone="neutral"
-                            size="sm"
-                            accessibilityLabel={`Hapus ${displayName}`}
-                            onPress={() => {
-                              setEditingObligationId(null);
-                              actions.removeObligation(obligation.id);
-                            }}
-                          />
+                          {isOptimistic ? null : (
+                            <IconButton
+                              icon={X}
+                              tone="neutral"
+                              size="sm"
+                              accessibilityLabel={`Hapus ${displayName}`}
+                              onPress={() => {
+                                draft.discardObligation(obligation.id);
+                                setEditingObligationId(null);
+                                void actions.removeObligation(obligation.id);
+                              }}
+                            />
+                          )}
                         </Pressable>
 
                         {isEditing ? (
@@ -565,11 +621,9 @@ export default function OnboardingRoute() {
                               label="Nama kewajiban"
                               placeholder="Listrik"
                               value={obligation.label}
+                              maxLength={MAX_LABEL_LENGTH}
                               onChangeText={(text) =>
-                                actions.renameObligation(
-                                  obligation.id,
-                                  text,
-                                )
+                                draft.renameObligation(obligation.id, text)
                               }
                               returnKeyType="done"
                               onSubmitEditing={() => Keyboard.dismiss()}
@@ -580,7 +634,7 @@ export default function OnboardingRoute() {
                               label="Nominal per pembayaran"
                               value={obligation.amountCents}
                               onValueChange={(cents) =>
-                                actions.setObligationAmount(
+                                draft.setObligationAmount(
                                   obligation.id,
                                   cents,
                                 )
@@ -590,11 +644,11 @@ export default function OnboardingRoute() {
                             <PaymentIntervalField
                               unit={obligation.intervalUnit}
                               count={obligation.intervalCount}
-                              monthlyEquivalentCents={monthlyEquivalentCents(
-                                obligation,
-                              )}
+                              monthlyEquivalentCents={
+                                obligation.monthlyEquivalentCents
+                              }
                               onChange={(unit, count) =>
-                                actions.setObligationInterval(
+                                draft.setObligationInterval(
                                   obligation.id,
                                   unit,
                                   count,
@@ -608,9 +662,10 @@ export default function OnboardingRoute() {
                                 size="sm"
                                 className="flex-1"
                                 accessibilityLabel={`Duplikat ${displayName}`}
-                                onPress={() => {
+                                onPress={async () => {
+                                  draft.flush();
                                   const newId =
-                                    actions.duplicateObligation(
+                                    await actions.duplicateObligation(
                                       obligation.id,
                                     );
                                   if (newId) {
@@ -626,6 +681,7 @@ export default function OnboardingRoute() {
                                 className="flex-1"
                                 onPress={() => {
                                   Keyboard.dismiss();
+                                  draft.flush();
                                   setEditingObligationId(null);
                                 }}
                               >
@@ -669,6 +725,8 @@ export default function OnboardingRoute() {
               hidup Anda.
             </StatusBanner>
           )}
+
+          {actionErrorBanner}
 
           <StepActions
             onBack={() => goToStep(2)}
@@ -714,14 +772,14 @@ export default function OnboardingRoute() {
                   label="Tabungan bulanan"
                   placeholder="0"
                   value={draft.savingsCents}
-                  onValueChange={actions.setSavings}
+                  onValueChange={draft.setSavings}
                 />
                 <Stepper
                   value={draft.savingsCents}
                   step={SAVINGS_STEP}
                   min={0}
                   max={draft.incomeCents}
-                  onChange={actions.setSavings}
+                  onChange={draft.setSavings}
                 />
               </View>
 
@@ -735,7 +793,7 @@ export default function OnboardingRoute() {
                       key={preset}
                       tone="subtle"
                       selected={draft.savingsCents === preset}
-                      onPress={() => actions.setSavings(preset)}
+                      onPress={() => draft.setSavings(preset)}
                     >
                       {formatIDRCompact(preset)}
                     </Chip>
@@ -757,6 +815,8 @@ export default function OnboardingRoute() {
             </View>
           </Card>
 
+          {actionErrorBanner}
+
           <StepActions
             onBack={() => goToStep(3)}
             onNext={() => goToStep(5)}
@@ -767,7 +827,7 @@ export default function OnboardingRoute() {
 
       {step === 5 ? (
         <View className="gap-4">
-          <AppHeader title="Buat Akun" onBack={() => goToStep(4)} />
+          <AppHeader title="Tinjau Rencana" onBack={() => goToStep(4)} />
           <StepProgress
             step={5}
             total={TOTAL_STEPS}
@@ -804,7 +864,7 @@ export default function OnboardingRoute() {
 
           <View className="gap-1">
             <AppText variant="heading">
-              Tinjau Rencana &amp; Beri Nama Akun
+              Tinjau Rencana Keluarga
             </AppText>
             <AppText variant="caption" tone="muted">
               Pastikan pondasi keuangan Anda sudah pas sebelum melangkah ke
@@ -877,17 +937,18 @@ export default function OnboardingRoute() {
                   size={18}
                   strokeWidth={2.2}
                 />
-                <AppText variant="title">Identitas Akun</AppText>
+                <AppText variant="title">Identitas Rumah Tangga</AppText>
               </View>
 
-              <Input
-                label="Nama akun"
-                placeholder="Misal: Akun Keluarga atau Akun Utama"
-                hint="Nama ini akan menjadi label dompet utama Anda."
-                value={accountName}
-                onChangeText={setAccountName}
-                autoCapitalize="words"
-              />
+              <View className="gap-2.5">
+                <AppText variant="caption" tone="muted">
+                  NAMA RUMAH TANGGA
+                </AppText>
+                <AppText variant="title">{householdName}</AppText>
+                <AppText variant="caption" tone="muted">
+                  Nama rumah tangga bisa diubah dari halaman Rumah Tangga.
+                </AppText>
+              </View>
 
               <View className="flex-row items-center gap-2.5 rounded-xl bg-surface p-3 dark:bg-surface-dark">
                 <IconTile icon={Mail} tone="neutral" size="sm" />
@@ -908,11 +969,14 @@ export default function OnboardingRoute() {
             </View>
           </Card>
 
+          {actionErrorBanner}
+
           <StepActions
             onBack={() => goToStep(4)}
             onNext={handleCreateAccount}
-            nextLabel="Buat Akun"
+            nextLabel="Selesaikan"
             disabled={!canContinue}
+            loading={completing}
           />
         </View>
       ) : null}
@@ -953,7 +1017,7 @@ export default function OnboardingRoute() {
                 <IconTile icon={Leaf} tone="sage" size="md" />
                 <View className="flex-1 gap-0.5">
                   <AppText variant="title">
-                    Selamat! {account?.name ?? "Akun Utama"} siap dipakai.
+                    Selamat! {householdName} siap dipakai.
                   </AppText>
                   <AppText variant="caption" tone="muted">
                     Semua perhitungan berjalan seimbang dan rapi.
@@ -995,28 +1059,18 @@ export default function OnboardingRoute() {
             </View>
           </Card>
 
-          <View className="gap-3">
-            <Button
-              fullWidth
-              iconRight={ArrowRight}
-              onPress={() => router.replace("/home")}
-            >
-              Selesai &amp; Buka Beranda
-            </Button>
-            <Button
-              variant="ghost"
-              fullWidth
-              iconLeft={RotateCcw}
-              onPress={handleResetOnboarding}
-            >
-              Reset Onboarding (dev)
-            </Button>
-          </View>
+          <Button
+            fullWidth
+            iconRight={ArrowRight}
+            onPress={() => router.replace("/home")}
+          >
+            Selesai &amp; Buka Beranda
+          </Button>
 
           <View className="flex-row items-center justify-center gap-1.5">
             <Landmark color={colors.muted} size={15} strokeWidth={2.2} />
             <AppText variant="caption" tone="muted" className="text-center">
-              Data tersimpan di memori mock dan siap disambungkan ke backend.
+              Data tersimpan dan tersinkron untuk seluruh keluarga.
             </AppText>
           </View>
         </View>
