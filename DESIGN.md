@@ -148,7 +148,7 @@ Semua diekspor dari `@/components/ui` dan hanya menerima prop **semantik**
 | `SegmentedControl` | `options`, `value`, `onChange` | `<SegmentedControl options={…} value={v} onChange={setV} />` |
 | `Stepper` | `value` (sen), `step`, `min`, `max`, `onChange` | `<Stepper value={v} step={500_000} min={0} max={100_000_000} onChange={setV} />` |
 | `ProgressBar` | `value` (0–100), `tone`: `safe`/`warning` | `<ProgressBar value={68} />` |
-| `StatusBanner` | `tone`: `success`/`warning`/`info`, `title?` | `<StatusBanner tone="warning">…</StatusBanner>` |
+| `StatusBanner` | `tone`: `success`/`warning`/`info`, `title?`, `onDismiss?` | `<StatusBanner tone="warning" onDismiss={clear}>…</StatusBanner>` |
 | `SettingsRow` | `title`, `subtitle`, `leadingIcon`, `trailing`, `onPress` | `<SettingsRow title="Akun Keluarga" leadingIcon={Users} />` |
 | `TransactionItem` | `title`, `date`, `amount` (sen), `tone`: `expense`/`income`, `icon` | `<TransactionItem title="Listrik" date="12 Okt 2023" amount={15_000_000} icon={Receipt} />` |
 | `FreeSpendingCard` | `amount` (sen), `status`, `label?`, `statusLabel?`, `caption?`, `icon?`, `footer?` | `<FreeSpendingCard amount={435_000_000} />` |

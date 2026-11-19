@@ -50,11 +50,13 @@ export function isOptimisticId(id: string): boolean {
  * Kapan sebuah keberhasilan boleh menghapus pesan kegagalan.
  *
  * - Key yang sama selalu boleh: retry yang berhasil membuktikan pesannya basi.
- * - `complete` divalidasi atas seluruh anggaran, jadi keberhasilan apa pun
- *   menunjukkan angka yang tampil sudah berubah; pesan negatif lama tidak
- *   boleh menempel di layar yang kini menampilkan "aman".
- * - `add` gagal karena batas kewajiban; hanya keberhasilan menghapus baris
- *   yang membuktikan batas itu sudah longgar.
+ * - `complete` divalidasi atas seluruh anggaran, jadi hanya keberhasilan yang
+ *   MENGUBAH TOTAL (pemasukan, tabungan, nominal/interval, toggle, hapus) yang
+ *   membuktikan pesan negatif lama sudah tidak berlaku. Mengganti nama
+ *   kewajiban tidak mengubah angka, jadi tidak boleh menutupnya.
+ * - `add`/`duplicate` bisa gagal karena batas kewajiban; hanya keberhasilan
+ *   yang melegakan slot (hapus baris, atau toggle preset yang sedang ada)
+ *   membuktikan batas itu sudah longgar.
  *
  * Selain itu pesan harus ditutup pengguna lewat tombol tutup.
  */
@@ -63,7 +65,20 @@ export function shouldClearError(
   successKey: string,
 ): boolean {
   if (failedKey === successKey) return true;
-  if (failedKey === "complete") return true;
-  if (failedKey === "add") return successKey.startsWith("remove:");
+  if (failedKey === "complete") {
+    return (
+      successKey === "income" ||
+      successKey === "savings" ||
+      successKey.startsWith("amount:") ||
+      successKey.startsWith("interval:") ||
+      successKey.startsWith("toggle:") ||
+      successKey.startsWith("remove:")
+    );
+  }
+  if (failedKey === "add" || failedKey.startsWith("duplicate:")) {
+    return (
+      successKey.startsWith("remove:") || successKey.startsWith("toggle:")
+    );
+  }
   return false;
 }

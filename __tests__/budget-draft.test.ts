@@ -59,8 +59,10 @@ test("menolak nominal negatif dan bukan bilangan bulat", () => {
 test("mengenali id baris optimistis", () => {
   assert.equal(isOptimisticId("optimistic:toggle:listrik"), true);
   assert.equal(isOptimisticId("jd7abc123"), false);
-  // Hook aksi dan pengecekan draft memakai format yang sama.
+  // Hook aksi dan pengecekan draft memakai format yang sama, dan preset
+  // berbeda tidak boleh menghasilkan id yang sama.
   assert.equal(isOptimisticId(optimisticToggleId("listrik")), true);
+  assert.notEqual(optimisticToggleId("listrik"), optimisticToggleId("air"));
 });
 
 // Aturan kapan pesan kegagalan boleh hilang. Salah di sini berarti banner
@@ -70,15 +72,23 @@ test("retry dengan key yang sama menutup pesan", () => {
   assert.equal(shouldClearError("label:abc", "label:abc"), true);
 });
 
-test("kegagalan complete ditutup oleh keberhasilan apa pun", () => {
+test("kegagalan complete ditutup hanya oleh perubahan total", () => {
   assert.equal(shouldClearError("complete", "income"), true);
+  assert.equal(shouldClearError("complete", "savings"), true);
+  assert.equal(shouldClearError("complete", "amount:abc"), true);
+  assert.equal(shouldClearError("complete", "interval:abc"), true);
+  assert.equal(shouldClearError("complete", "toggle:listrik"), true);
   assert.equal(shouldClearError("complete", "remove:abc"), true);
-  assert.equal(shouldClearError("complete", "label:abc"), true);
+  // Ganti nama tidak mengubah angka, jadi pesan negatif lama tetap relevan.
+  assert.equal(shouldClearError("complete", "label:abc"), false);
 });
 
-test("OBLIGATION_LIMIT hanya longgar setelah baris dihapus", () => {
+test("batas kewajiban longgar setelah slot dibebaskan", () => {
   assert.equal(shouldClearError("add", "remove:abc"), true);
-  assert.equal(shouldClearError("add", "toggle:listrik"), false);
+  assert.equal(shouldClearError("add", "toggle:listrik"), true);
+  assert.equal(shouldClearError("add", "label:abc"), false);
+  assert.equal(shouldClearError("duplicate:abc", "remove:xyz"), true);
+  assert.equal(shouldClearError("duplicate:abc", "income"), false);
 });
 
 test("kegagalan field lain tidak menghapus pesan", () => {

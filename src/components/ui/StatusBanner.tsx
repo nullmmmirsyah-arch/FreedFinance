@@ -77,6 +77,7 @@ export function StatusBanner({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Tutup pesan"
+          className="p-2"
           hitSlop={8}
           onPress={onDismiss}
         >
