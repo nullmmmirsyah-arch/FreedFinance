@@ -4,10 +4,9 @@ import {
   LogOut,
   PiggyBank,
   ReceiptText,
-  RotateCcw,
   Sparkles,
   UserRound,
-  Wallet,
+  Users,
 } from "lucide-react-native";
 import { View } from "react-native";
 
@@ -17,38 +16,29 @@ import {
   Button,
   Card,
   FreeSpendingCard,
+  IconButton,
   IconTile,
   presetIcon,
   Screen,
 } from "@/components/ui";
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { useAuthUser } from "@/hooks/useAuthUser";
-import { useMockActions, useMockState } from "@/mocks/MockConvexProvider";
-import {
-  calculateFreeSpending,
-  formatIntervalShort,
-  monthlyEquivalentCents,
-  sumObligations,
-} from "@/mocks/onboardingMath.ts";
+import { useBudget } from "@/hooks/useBudget";
+import { useHousehold } from "@/hooks/useHousehold";
+import { formatIntervalShort } from "../../convex/lib/money";
 import { formatIDR } from "@/utils/currency";
 
 export default function HomeRoute() {
   const { email, signOut, isLoaded, isSignedIn } = useAuthUser();
-  const { draft, account } = useMockState();
-  const actions = useMockActions();
+  const budget = useBudget();
+  const household = useHousehold();
   const colors = useThemeColors();
 
-  const freeSpending = calculateFreeSpending(draft);
-  const isNegative = freeSpending < 0;
+  const householdName = household.data?.household.name ?? "Keluarga Saya";
 
   async function handleSignOut() {
     await signOut();
     router.replace("/login");
-  }
-
-  function handleResetOnboarding() {
-    actions.resetOnboarding();
-    router.replace("/onboarding");
   }
 
   if (!isLoaded) {
@@ -59,6 +49,19 @@ export default function HomeRoute() {
     return <Redirect href="/login" />;
   }
 
+  // Anggaran masih dimuat; beranda hanya menampilkan data server.
+  if (budget.data === undefined) {
+    return null;
+  }
+
+  if (budget.data === null) {
+    return <Redirect href="/" />;
+  }
+
+  const data = budget.data;
+  const freeSpending = data.freeSpendingCents;
+  const isNegative = freeSpending < 0;
+
   return (
     <Screen>
       <View className="flex-row items-center gap-3 pt-2">
@@ -67,12 +70,18 @@ export default function HomeRoute() {
             Selamat datang
           </AppText>
           <AppText variant="display" numberOfLines={1}>
-            {account?.name ?? "Akun Utama"}
+            {householdName}
           </AppText>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {email || "Akun"}
           </AppText>
         </View>
+        <IconButton
+          icon={Users}
+          tone="neutral"
+          accessibilityLabel="Rumah tangga"
+          onPress={() => router.push("/household")}
+        />
         <IconTile icon={UserRound} tone="accent" size="lg" />
       </View>
 
@@ -87,26 +96,9 @@ export default function HomeRoute() {
 
       <Card variant="elevated">
         <View className="gap-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-row items-center gap-2">
-              <Landmark color={colors.primary} size={18} strokeWidth={2.2} />
-              <AppText variant="title">Akun</AppText>
-            </View>
-            <Badge tone={account ? "safe" : "neutral"}>
-              {account ? "Tersimpan" : "Belum dibuat"}
-            </Badge>
-          </View>
-
-          <View className="flex-row items-center gap-2.5 rounded-xl bg-surface p-3 dark:bg-surface-dark">
-            <IconTile icon={Wallet} tone="neutral" size="sm" />
-            <View className="flex-1 gap-0.5">
-              <AppText variant="caption" tone="muted">
-                Pemilik
-              </AppText>
-              <AppText variant="label" numberOfLines={1}>
-                {account?.ownerEmail || "-"}
-              </AppText>
-            </View>
+          <View className="flex-row items-center gap-2">
+            <Landmark color={colors.primary} size={18} strokeWidth={2.2} />
+            <AppText variant="title">Ringkasan Bulanan</AppText>
           </View>
 
           <View className="gap-2">
@@ -115,7 +107,7 @@ export default function HomeRoute() {
                 Pemasukan bulanan
               </AppText>
               <AppText variant="label" tabular>
-                {formatIDR(draft.incomeCents)}
+                {formatIDR(data!.budget.incomeCents)}
               </AppText>
             </View>
             <View className="flex-row items-center justify-between gap-3">
@@ -130,7 +122,7 @@ export default function HomeRoute() {
                 </AppText>
               </View>
               <AppText variant="label" tabular>
-                {formatIDR(draft.savingsCents)}
+                {formatIDR(data!.budget.savingsCents)}
               </AppText>
             </View>
           </View>
@@ -149,7 +141,7 @@ export default function HomeRoute() {
               <AppText variant="title">Kewajiban</AppText>
             </View>
             <Badge tone="neutral">
-              {formatIDR(sumObligations(draft.obligations))}
+              {formatIDR(data.monthlyObligationCents)}
             </Badge>
           </View>
 
@@ -157,9 +149,9 @@ export default function HomeRoute() {
             Cadangan bulanan — kewajiban tahunan sudah dirata-ratakan.
           </AppText>
 
-          {draft.obligations.length > 0 ? (
+          {data.obligations.length > 0 ? (
             <View className="gap-2">
-              {draft.obligations.map((obligation) => {
+              {data.obligations.map((obligation) => {
                 const Icon = presetIcon(obligation.presetId);
 
                 return (
@@ -188,7 +180,7 @@ export default function HomeRoute() {
                       {obligation.intervalUnit !== "month" ||
                       obligation.intervalCount !== 1 ? (
                         <AppText variant="caption" tone="muted" tabular>
-                          ≈ {formatIDR(monthlyEquivalentCents(obligation))} / bln
+                          ≈ {formatIDR(obligation.monthlyEquivalentCents)} / bln
                         </AppText>
                       ) : null}
                     </View>
@@ -204,24 +196,14 @@ export default function HomeRoute() {
         </View>
       </Card>
 
-      <View className="gap-3">
-        <Button
-          variant="secondary"
-          fullWidth
-          iconLeft={LogOut}
-          onPress={handleSignOut}
-        >
-          Keluar
-        </Button>
-        <Button
-          variant="ghost"
-          fullWidth
-          iconLeft={RotateCcw}
-          onPress={handleResetOnboarding}
-        >
-          Reset Onboarding (dev)
-        </Button>
-      </View>
+      <Button
+        variant="secondary"
+        fullWidth
+        iconLeft={LogOut}
+        onPress={handleSignOut}
+      >
+        Keluar
+      </Button>
     </Screen>
   );
 }
