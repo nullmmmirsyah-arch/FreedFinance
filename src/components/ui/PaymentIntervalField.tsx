@@ -4,8 +4,8 @@ import { View } from "react-native";
 import {
   parseIntervalCount,
   sanitizeIntervalInput,
-} from "@/mocks/onboardingMath.ts";
-import type { Cents, ObligationUnit } from "@/mocks/types.ts";
+} from "@/utils/intervalInput";
+import type { Cents, ObligationUnit } from "../../../convex/lib/money";
 import { formatIDR } from "@/utils/currency";
 
 import { AppText } from "./AppText";

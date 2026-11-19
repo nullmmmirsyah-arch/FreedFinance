@@ -15,7 +15,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
-import { MockConvexProvider } from "@/mocks/MockConvexProvider";
 import { ConvexClientProvider } from "@/providers/ConvexClientProvider";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -48,10 +47,8 @@ export default function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <ConvexClientProvider>
-        <MockConvexProvider>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }} />
-        </MockConvexProvider>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }} />
       </ConvexClientProvider>
     </ClerkProvider>
   );

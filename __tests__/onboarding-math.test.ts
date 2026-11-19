@@ -10,7 +10,7 @@ import {
   monthlyEquivalentCents,
   sumObligations,
 } from "../convex/lib/money.ts";
-import { OBLIGATION_PRESETS } from "../src/mocks/onboardingPresets.ts";
+import { OBLIGATION_PRESETS } from "../convex/lib/presets.ts";
 
 const listrik = {
   id: "listrik",
