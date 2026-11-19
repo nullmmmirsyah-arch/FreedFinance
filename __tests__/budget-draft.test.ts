@@ -5,6 +5,8 @@ import {
   mergeDraftField,
   isStorableCents,
   isOptimisticId,
+  optimisticToggleId,
+  shouldClearError,
 } from "../src/utils/budgetDraft.ts";
 import { MAX_CENTS } from "../convex/lib/money.ts";
 
@@ -57,4 +59,30 @@ test("menolak nominal negatif dan bukan bilangan bulat", () => {
 test("mengenali id baris optimistis", () => {
   assert.equal(isOptimisticId("optimistic:toggle:listrik"), true);
   assert.equal(isOptimisticId("jd7abc123"), false);
+  // Hook aksi dan pengecekan draft memakai format yang sama.
+  assert.equal(isOptimisticId(optimisticToggleId("listrik")), true);
+});
+
+// Aturan kapan pesan kegagalan boleh hilang. Salah di sini berarti banner
+// basi yang menempel, atau kegagalan yang hilang diam-diam.
+
+test("retry dengan key yang sama menutup pesan", () => {
+  assert.equal(shouldClearError("label:abc", "label:abc"), true);
+});
+
+test("kegagalan complete ditutup oleh keberhasilan apa pun", () => {
+  assert.equal(shouldClearError("complete", "income"), true);
+  assert.equal(shouldClearError("complete", "remove:abc"), true);
+  assert.equal(shouldClearError("complete", "label:abc"), true);
+});
+
+test("OBLIGATION_LIMIT hanya longgar setelah baris dihapus", () => {
+  assert.equal(shouldClearError("add", "remove:abc"), true);
+  assert.equal(shouldClearError("add", "toggle:listrik"), false);
+});
+
+test("kegagalan field lain tidak menghapus pesan", () => {
+  assert.equal(shouldClearError("label:abc", "income"), false);
+  assert.equal(shouldClearError("amount:abc", "label:abc"), false);
+  assert.equal(shouldClearError("income", "reset"), false);
 });

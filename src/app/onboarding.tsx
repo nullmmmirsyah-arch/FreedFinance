@@ -183,12 +183,15 @@ export default function OnboardingRoute() {
     // klien secara berurutan, jadi `complete` melihat nilai terbaru.
     draft.flush();
     setCompleting(true);
-    const completed = await actions.complete();
-    setCompleting(false);
-    if (completed === null) {
-      return;
+    try {
+      const completed = await actions.complete();
+      if (completed === null) {
+        return;
+      }
+      goToStep(6);
+    } finally {
+      setCompleting(false);
     }
-    goToStep(6);
   }
 
   if (!isLoaded) {
@@ -209,7 +212,11 @@ export default function OnboardingRoute() {
   }
 
   const actionErrorBanner = actions.error ? (
-    <StatusBanner tone="warning" title="Perubahan belum tersimpan">
+    <StatusBanner
+      tone="warning"
+      title="Perubahan belum tersimpan"
+      onDismiss={actions.dismissError}
+    >
       {actions.error.message}
     </StatusBanner>
   ) : null;
@@ -233,6 +240,12 @@ export default function OnboardingRoute() {
     <Screen>
       {step === 1 ? (
         <View className="gap-5 pt-2">
+          {/* Jalan keluar untuk anggota yang dilempar ke onboarding karena
+              pemilik mereset anggaran: tanpa ini layar ini tanpa pintu keluar. */}
+          <AppHeader
+            title="Onboarding"
+            onBack={() => router.replace("/household")}
+          />
           <StepProgress step={1} total={TOTAL_STEPS} />
 
           <Card variant="elevated">

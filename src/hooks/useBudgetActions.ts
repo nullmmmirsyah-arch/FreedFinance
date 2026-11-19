@@ -13,7 +13,7 @@ import {
   type ObligationUnit,
 } from "../../convex/lib/money";
 import { presetById } from "../../convex/lib/presets";
-import { OPTIMISTIC_ID_PREFIX } from "../utils/budgetDraft";
+import { optimisticToggleId, shouldClearError } from "../utils/budgetDraft";
 import type { BudgetRow, BudgetView } from "./useBudget";
 
 // Lapisan aksi anggaran: satu useMutation per api.onboarding.*. Error logis
@@ -26,6 +26,8 @@ export type BudgetActionError = { code: string; message: string } | null;
 
 export type BudgetActions = {
   error: BudgetActionError;
+  /** Tutup pesan kegagalan secara manual (mis. baris yang dirujuk sudah hilang). */
+  dismissError: () => void;
   // Boolean = berhasil. Nilai `null` pada action yang mengembalikan id berarti
   // gagal; kegagalan juga tercatat di `error`.
   setIncome: (cents: Cents) => Promise<boolean>;
@@ -136,7 +138,7 @@ function toggleOptimistic(
     -1,
   );
   const optimisticRow: BudgetRow = {
-    id: `${OPTIMISTIC_ID_PREFIX}toggle:${args.presetId}` as unknown as Id<"obligations">,
+    id: optimisticToggleId(args.presetId) as unknown as Id<"obligations">,
     presetId: preset.id,
     label: preset.label,
     amountCents: preset.amountCents,
@@ -197,17 +199,18 @@ export function useBudgetActions(): BudgetActions {
 
   type ActionOutcome<T> = { ok: true; value: T } | { ok: false };
 
-  // Error dicatat per key aksi: hanya keberhasilan untuk key yang tadi gagal
-  // yang membersihkan banner. Kalau semua keberhasilan membersihkannya,
-  // kegagalan menyimpan satu field bisa hilang diam-diam karena field lain
-  // berhasil disimpan.
+  // Error dicatat per key aksi. Sebuah keberhasilan hanya menutup pesan yang
+  // memang sudah basi (lihat `shouldClearError`), jadi kegagalan satu field
+  // tidak hilang diam-diam hanya karena field lain berhasil disimpan. Pesan
+  // yang tidak punya pemicu sukses bisa ditutup pengguna lewat `dismissError`.
   function run<T>(
     key: string,
     action: () => Promise<T>,
   ): Promise<ActionOutcome<T>> {
     return action().then(
       (value) => {
-        if (failedKeyRef.current === key) {
+        const failed = failedKeyRef.current;
+        if (failed !== null && shouldClearError(failed, key)) {
           failedKeyRef.current = null;
           setError(null);
         }
@@ -221,8 +224,14 @@ export function useBudgetActions(): BudgetActions {
     );
   }
 
+  function dismissError(): void {
+    failedKeyRef.current = null;
+    setError(null);
+  }
+
   return {
     error,
+    dismissError,
     setIncome: (cents: Cents) =>
       run("income", () => setIncomeMutation({ cents })).then(
         (result) => result.ok,

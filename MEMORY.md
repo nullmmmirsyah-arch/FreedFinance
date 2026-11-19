@@ -283,7 +283,7 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi:** `npm run verify` exit 0 (guard design PASS, 99/99 test, `tsc --noEmit` bersih); `expo export --platform web` exit 0 dan memuat rute `household`; skema + 18 fungsi terverifikasi live. **Belum diuji manual:** alur dua akun Clerk nyata (buat → onboarding → beranda → gabung → edit real-time), reset onboarding, rotate kode, keluar member.
 
-**Masih terbuka:** uji dua akun nyata, instance production + `clerk deploy`, ekspor backup terjadwal. Temuan review layar (gate `budget === null`, baris optimistis read-only, `maxLength` label + error per aksi, gate `completedAt` di beranda, back guard/konfirmasi keluar di `/household`) sudah diperbaiki; sisa minor: spinner saat query memuat dan kemungkinan kilasan form setelah create/join (perlu uji manual).
+**Masih terbuka:** uji dua akun nyata, instance production + `clerk deploy`, ekspor backup terjadwal. Temuan review layar (gate `budget === null`, baris optimistis read-only, `maxLength` label, aturan `shouldClearError` + banner yang bisa ditutup, gate `completedAt` di beranda dengan jalan keluar ke `/household` dari onboarding, back guard/konfirmasi keluar di `/household`, normalisasi kode undangan) sudah diperbaiki; sisa minor: spinner saat query memuat, kemungkinan kilasan form setelah create/join (perlu uji manual), dan mutation "buat anggaran" untuk keadaan invariant tanpa dokumen anggaran.
 
 ## Next up
 

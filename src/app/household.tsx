@@ -194,7 +194,14 @@ export default function HouseholdRoute() {
 
   const shownError = error ?? budgetActions.error?.message ?? null;
   const errorBanner = shownError ? (
-    <StatusBanner tone="warning" title="Gagal">
+    <StatusBanner
+      tone="warning"
+      title="Gagal"
+      onDismiss={() => {
+        setError(null);
+        budgetActions.dismissError();
+      }}
+    >
       {shownError}
     </StatusBanner>
   ) : null;
@@ -202,7 +209,8 @@ export default function HouseholdRoute() {
   if (household.data === null) {
     return (
       <Screen>
-        <AppHeader title="Rumah Tangga" onBack={goBack} />
+        {/* Belum punya rumah tangga: tidak ada tujuan kembali yang bermakna. */}
+        <AppHeader title="Rumah Tangga" />
         {errorBanner}
 
         <Card variant="elevated">
@@ -250,8 +258,11 @@ export default function HouseholdRoute() {
               label="Kode undangan"
               placeholder="ABCD2345"
               value={code}
-              onChangeText={(text) => setCode(normalizeInviteCode(text))}
-              maxLength={INVITE_CODE_LENGTH}
+              // Normalisasi dulu, baru potong: maxLength native memotong
+              // sebelum normalize, sehingga "ABCD-2345" menjadi "ABCD234".
+              onChangeText={(text) =>
+                setCode(normalizeInviteCode(text).slice(0, INVITE_CODE_LENGTH))
+              }
               autoCapitalize="characters"
               autoCorrect={false}
             />
@@ -260,7 +271,7 @@ export default function HouseholdRoute() {
               variant="secondary"
               fullWidth
               loading={busy === "join"}
-              disabled={busy !== null || code.length === 0}
+              disabled={busy !== null || code.length !== INVITE_CODE_LENGTH}
               onPress={handleJoin}
             >
               Gabung
