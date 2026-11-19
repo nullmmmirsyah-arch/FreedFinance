@@ -25,28 +25,47 @@ export type BudgetActionError = { code: string; message: string } | null;
 
 export type BudgetActions = {
   error: BudgetActionError;
-  setIncome: (cents: Cents) => Promise<void>;
-  setSavings: (cents: Cents) => Promise<void>;
-  toggleObligation: (presetId: string) => Promise<void>;
+  // Boolean = berhasil. Nilai `null` pada action yang mengembalikan id berarti
+  // gagal; kegagalan juga tercatat di `error`.
+  setIncome: (cents: Cents) => Promise<boolean>;
+  setSavings: (cents: Cents) => Promise<boolean>;
+  toggleObligation: (presetId: string) => Promise<boolean>;
   addCustomObligation: () => Promise<string | null>;
   duplicateObligation: (id: string) => Promise<string | null>;
-  removeObligation: (id: string) => Promise<void>;
-  renameObligation: (id: string, label: string) => Promise<void>;
-  setObligationAmount: (id: string, cents: Cents) => Promise<void>;
+  removeObligation: (id: string) => Promise<boolean>;
+  renameObligation: (id: string, label: string) => Promise<boolean>;
+  setObligationAmount: (id: string, cents: Cents) => Promise<boolean>;
   setObligationInterval: (
     id: string,
     unit: ObligationUnit,
     count: number,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   complete: () => Promise<number | null>;
-  reset: () => Promise<void>;
+  reset: () => Promise<boolean>;
+};
+
+const ERROR_MESSAGES: Record<string, string> = {
+  NEGATIVE_FREE_SPENDING:
+    "Uang Bebas tidak boleh negatif. Kurangi kewajiban atau tabungan.",
+  OBLIGATION_LIMIT: "Jumlah kewajiban sudah mencapai batas.",
+  NOT_FOUND: "Data sudah berubah. Coba lagi.",
+  BUDGET_NOT_FOUND: "Anggaran belum tersedia.",
+  NOT_A_MEMBER: "Anda tidak lagi menjadi anggota rumah tangga ini.",
+  OWNER_ONLY: "Hanya pemilik rumah tangga yang bisa melakukan ini.",
 };
 
 function toActionError(caught: unknown): NonNullable<BudgetActionError> {
   if (caught instanceof ConvexError) {
     const data = caught.data as { code?: string } | null | undefined;
     const code = data?.code ?? "UNKNOWN";
-    return { code, message: caught.message || code };
+    // Server hanya mengirim `code`; pesan bawaan Convex berisi request id yang
+    // tidak berguna bagi pengguna, jadi copy-nya dipetakan di sini.
+    return {
+      code,
+      message:
+        ERROR_MESSAGES[code] ??
+        "Perubahan tidak dapat disimpan. Periksa isian lalu coba lagi.",
+    };
   }
   const message = caught instanceof Error ? caught.message : "Unexpected error.";
   return { code: "UNKNOWN", message };
@@ -174,42 +193,59 @@ export function useBudgetActions(): BudgetActions {
   const toggleObligation = toggleMutation.withOptimisticUpdate(toggleOptimistic);
   const removeObligation = removeMutation.withOptimisticUpdate(removeOptimistic);
 
-  function run<T>(action: () => Promise<T>): Promise<T | null> {
-    setError(null);
-    return action().catch((caught: unknown) => {
-      setError(toActionError(caught));
-      return null;
-    });
+  type ActionOutcome<T> = { ok: true; value: T } | { ok: false };
+
+  // Error hanya dibersihkan oleh keberhasilan berikutnya, bukan saat kiriman
+  // baru dimulai — kegagalan tidak boleh hilang hanya karena ada kiriman lain.
+  function run<T>(action: () => Promise<T>): Promise<ActionOutcome<T>> {
+    return action().then(
+      (value) => {
+        setError(null);
+        return { ok: true as const, value };
+      },
+      (caught: unknown) => {
+        setError(toActionError(caught));
+        return { ok: false as const };
+      },
+    );
   }
 
   return {
     error,
-    setIncome: (cents: Cents) => run(() => setIncomeMutation({ cents })).then(() => undefined),
+    setIncome: (cents: Cents) =>
+      run(() => setIncomeMutation({ cents })).then((result) => result.ok),
     setSavings: (cents: Cents) =>
-      run(() => setSavingsMutation({ cents })).then(() => undefined),
+      run(() => setSavingsMutation({ cents })).then((result) => result.ok),
     toggleObligation: (presetId: string) =>
-      run(() => toggleObligation({ presetId })).then(() => undefined),
+      run(() => toggleObligation({ presetId })).then((result) => result.ok),
     addCustomObligation: (): Promise<string | null> =>
-      run(() => addCustomMutation({})),
+      run(() => addCustomMutation({})).then((result) =>
+        result.ok ? result.value : null,
+      ),
     duplicateObligation: (id: string): Promise<string | null> =>
-      run(() => duplicateMutation({ id: toObligationId(id) })),
+      run(() => duplicateMutation({ id: toObligationId(id) })).then((result) =>
+        result.ok ? result.value : null,
+      ),
     removeObligation: (id: string) =>
       run(() => removeObligation({ id: toObligationId(id) })).then(
-        () => undefined,
+        (result) => result.ok,
       ),
     renameObligation: (id: string, label: string) =>
       run(() => renameMutation({ id: toObligationId(id), label })).then(
-        () => undefined,
+        (result) => result.ok,
       ),
     setObligationAmount: (id: string, cents: Cents) =>
       run(() => setAmountMutation({ id: toObligationId(id), cents })).then(
-        () => undefined,
+        (result) => result.ok,
       ),
     setObligationInterval: (id: string, unit: ObligationUnit, count: number) =>
       run(() =>
         setIntervalMutation({ id: toObligationId(id), unit, count }),
-      ).then(() => undefined),
-    complete: (): Promise<number | null> => run(() => completeMutation({})),
-    reset: () => run(() => resetMutation({})).then(() => undefined),
+      ).then((result) => result.ok),
+    complete: (): Promise<number | null> =>
+      run(() => completeMutation({})).then((result) =>
+        result.ok ? result.value : null,
+      ),
+    reset: () => run(() => resetMutation({})).then((result) => result.ok),
   };
 }

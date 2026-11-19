@@ -6,7 +6,7 @@ import {
   monthlyEquivalentCents,
   sumObligations,
 } from "../../convex/lib/money";
-import { mergeDraftField } from "../utils/budgetDraft";
+import { isStorableCents, mergeDraftField } from "../utils/budgetDraft";
 import type { BudgetActions } from "./useBudgetActions";
 import type { BudgetRow, BudgetView } from "./useBudget";
 
@@ -143,17 +143,25 @@ export function useBudgetDraft(
   }
 
   function setIncome(cents: number): void {
+    if (!isStorableCents(cents)) return;
     setPendings((prev) => ({ ...prev, income: { value: cents } }));
     schedule("income", () => {
-      fireAndForget(actions.setIncome(cents).then(() => releaseIncome(cents)));
+      fireAndForget(
+        actions.setIncome(cents).then((ok) => {
+          if (ok) releaseIncome(cents);
+        }),
+      );
     });
   }
 
   function setSavings(cents: number): void {
+    if (!isStorableCents(cents)) return;
     setPendings((prev) => ({ ...prev, savings: { value: cents } }));
     schedule(`savings`, () => {
       fireAndForget(
-        actions.setSavings(cents).then(() => releaseSavings(cents)),
+        actions.setSavings(cents).then((ok) => {
+          if (ok) releaseSavings(cents);
+        }),
       );
     });
   }
@@ -168,14 +176,15 @@ export function useBudgetDraft(
     }));
     schedule(`label:${id}`, () => {
       fireAndForget(
-        actions
-          .renameObligation(id, label)
-          .then(() => releaseObligationField(id, "label", label)),
+        actions.renameObligation(id, label).then((ok) => {
+          if (ok) releaseObligationField(id, "label", label);
+        }),
       );
     });
   }
 
   function setObligationAmount(id: string, cents: number): void {
+    if (!isStorableCents(cents)) return;
     setPendings((prev) => ({
       ...prev,
       obligations: {
@@ -187,9 +196,9 @@ export function useBudgetDraft(
     }));
     schedule(`amount:${id}`, () => {
       fireAndForget(
-        actions
-          .setObligationAmount(id, cents)
-          .then(() => releaseObligationField(id, "amountCents", cents)),
+        actions.setObligationAmount(id, cents).then((ok) => {
+          if (ok) releaseObligationField(id, "amountCents", cents);
+        }),
       );
     });
   }
@@ -211,11 +220,28 @@ export function useBudgetDraft(
     }));
     schedule(`interval:${id}`, () => {
       fireAndForget(
-        actions.setObligationInterval(id, unit, count).then(() => {
+        actions.setObligationInterval(id, unit, count).then((ok) => {
+          if (!ok) return;
           releaseObligationField(id, "intervalUnit", unit);
           releaseObligationField(id, "intervalCount", count);
         }),
       );
+    });
+  }
+
+  /** Buang draft + timer satu baris, mis. sebelum baris itu dihapus. */
+  function discardObligation(id: string): void {
+    for (const key of [`label:${id}`, `amount:${id}`, `interval:${id}`]) {
+      const timer = timersRef.current.get(key);
+      if (timer !== undefined) clearTimeout(timer);
+      timersRef.current.delete(key);
+      sendsRef.current.delete(key);
+    }
+    setPendings((prev) => {
+      if (prev.obligations[id] === undefined) return prev;
+      const obligations = { ...prev.obligations };
+      delete obligations[id];
+      return { ...prev, obligations };
     });
   }
 
@@ -282,6 +308,7 @@ export function useBudgetDraft(
     renameObligation,
     setObligationAmount,
     setObligationInterval,
+    discardObligation,
     flush,
   };
 }

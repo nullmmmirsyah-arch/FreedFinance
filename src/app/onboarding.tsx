@@ -573,7 +573,7 @@ export default function OnboardingRoute() {
                             size="sm"
                             accessibilityLabel={`Hapus ${displayName}`}
                             onPress={() => {
-                              draft.flush();
+                              draft.discardObligation(obligation.id);
                               setEditingObligationId(null);
                               void actions.removeObligation(obligation.id);
                             }}
