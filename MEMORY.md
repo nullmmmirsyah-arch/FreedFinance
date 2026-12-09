@@ -311,6 +311,16 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Verifikasi:** `npm run verify` exit 0 (design PASS, lint bersih, format bersih, 104/104 test, tsc app + test bersih). Simulasi CI tanpa `.expo/` dan `expo-env.d.ts` juga `tsc` exit 0.
 
+## 2026-12-09 - Repo publik: konfigurasi tool agent dikeluarkan
+
+**Konteks:** repo dipindah dari private ke public. Audit menemukan 60 file `.agents/skills/**` dan `.claude/settings.json` ikut ter-commit — itu payload tool, bukan kode produk.
+
+**Keputusan:**
+- `.agents/` dan `.claude/` sekarang di-ignore dan di-untrack (`git rm -r --cached`); file lokal tetap ada.
+- `skills-lock.json` justru **di-commit** sebagai manifest skill Clerk (source + hash), supaya set skill bisa dipulihkan tanpa membawa payload-nya.
+- `.vscode/` tetap tracked (konsistensi editor), `convex/_generated/**` tetap tracked (dibutuhkan `tsc` di CI), `docs/superpowers/**` tetap tracked (riwayat keputusan).
+- Audit: `git ls-files | git check-ignore --no-index --stdin` kosong; `.env.local`, `.env`, `.expo/`, `dist/`, `expo-env.d.ts` tidak pernah masuk history.
+
 ## Next up
 
 - **Fase 2:** satukan domain bersama (`shared/` untuk money/presets/rules), satu peta error → copy, semua akses Convex lewat `src/hooks`, pecah `onboarding.tsx` per langkah, tambah `LoadingScreen` + `ErrorBoundary`.

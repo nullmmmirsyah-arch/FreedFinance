@@ -42,7 +42,8 @@ example
 /ios
 /android
 
-# agent scratch state
+# agent tooling (payload stays local; skills-lock.json is the manifest)
 .superpowers/
-skills-lock.json
+.agents/
+.claude/
 
