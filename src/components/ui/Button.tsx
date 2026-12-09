@@ -16,8 +16,7 @@ const VARIANTS = {
     text: "onPrimary",
   },
   secondary: {
-    container:
-      "bg-transparent border border-primary dark:border-primary-dark",
+    container: "bg-transparent border border-primary dark:border-primary-dark",
     text: "primary",
   },
   ghost: {
@@ -33,10 +32,7 @@ const VARIANTS = {
     container: "bg-danger dark:bg-danger-dark",
     text: "onPrimary",
   },
-} as const satisfies Record<
-  string,
-  { container: string; text: AppTextTone }
->;
+} as const satisfies Record<string, { container: string; text: AppTextTone }>;
 
 const SIZES = {
   md: "px-5 py-3 rounded-xl",

@@ -76,9 +76,7 @@ export function shouldClearError(
     );
   }
   if (failedKey === "add" || failedKey.startsWith("duplicate:")) {
-    return (
-      successKey.startsWith("remove:") || successKey.startsWith("toggle:")
-    );
+    return successKey.startsWith("remove:") || successKey.startsWith("toggle:");
   }
   return false;
 }

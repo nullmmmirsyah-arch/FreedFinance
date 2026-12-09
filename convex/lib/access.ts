@@ -2,7 +2,11 @@ import { ConvexError } from "convex/values";
 
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
-import { isOwner, INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH } from "./householdRules.ts";
+import {
+  isOwner,
+  INVITE_CODE_ALPHABET,
+  INVITE_CODE_LENGTH,
+} from "./householdRules.ts";
 
 // Helper identitas + keanggotaan. Semua query/mutation Convex wajib lewat sini
 // supaya householdId TIDAK PERNAH diambil dari argumen klien.
@@ -36,7 +40,9 @@ type MemberGuard = {
 };
 
 /** Wajib sudah login DAN punya membership; kalau tidak → NOT_A_MEMBER. */
-export async function requireMember(ctx: QueryCtx | MutationCtx): Promise<MemberGuard> {
+export async function requireMember(
+  ctx: QueryCtx | MutationCtx,
+): Promise<MemberGuard> {
   const identity = await getIdentityOrNull(ctx);
   if (identity === null) {
     throw logicalError("NOT_A_MEMBER");
@@ -49,7 +55,9 @@ export async function requireMember(ctx: QueryCtx | MutationCtx): Promise<Member
 }
 
 /** Wajib member dengan role owner; kalau bukan → OWNER_ONLY. */
-export async function requireOwner(ctx: QueryCtx | MutationCtx): Promise<MemberGuard> {
+export async function requireOwner(
+  ctx: QueryCtx | MutationCtx,
+): Promise<MemberGuard> {
   const { identity, membership } = await requireMember(ctx);
   if (!isOwner(membership.role)) {
     throw logicalError("OWNER_ONLY");

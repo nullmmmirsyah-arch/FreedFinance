@@ -15,8 +15,7 @@ const TONES = {
   primary: "text-primary dark:text-primary-dark",
   success: "text-success dark:text-success-dark",
   warning: "text-warning dark:text-warning-dark",
-  onPrimary:
-    "text-primary-foreground dark:text-primary-foreground-dark",
+  onPrimary: "text-primary-foreground dark:text-primary-foreground-dark",
   accent: "text-accent-foreground dark:text-accent-foreground-dark",
 } as const;
 

@@ -300,8 +300,7 @@ export function useBudgetDraft(
   );
 
   const freeSpendingCents = useMemo(
-    () =>
-      calculateFreeSpending({ incomeCents, savingsCents, obligations }),
+    () => calculateFreeSpending({ incomeCents, savingsCents, obligations }),
     [incomeCents, savingsCents, obligations],
   );
 

@@ -1,56 +1,73 @@
-# Welcome to your Expo app 👋
+# FreedFinance
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Personal and family finance app built with Expo. It calculates **guilt-free
+spending money** — income minus obligations minus savings — so users can spend
+without worrying about bills.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Expo SDK 58 (React Native 0.88, React 19) with Expo Router (`src/app`)
+- NativeWind v5 / Tailwind 4, design tokens in `global.css` + `src/constants/theme.ts`
+- Clerk for authentication
+- Convex for backend, database, and realtime queries
+- Money is stored and calculated as **integer cents** (never floats)
 
-   ```bash
-   npm install
-   ```
+## Requirements
 
-2. Start the app
+- Node `>=22.18` (see `.nvmrc`; the test runner executes TypeScript directly)
+- A Clerk application and a Convex deployment
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Setup
 
 ```bash
-npm run reset-project
+npm ci
+cp .env.example .env.local   # then fill in the values
+npx convex dev               # in one terminal: syncs schema + functions
+npx expo start               # in another: dev server (press i / a / w)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`.env.local` is gitignored. Secret keys (`CLERK_SECRET_KEY`,
+`CONVEX_DEPLOYMENT`) stay on the Convex deployment and must never be prefixed
+with `EXPO_PUBLIC_`.
 
-### Other setup steps
+## Commands
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx expo start            # dev server
+npm run lint              # ESLint (eslint-config-expo)
+npm run format            # Prettier write
+npm run check:design      # design-token guard (R1–R5)
+npm test                  # node --test, discovers __tests__/**/*.test.*
+npm run typecheck         # app types
+npm run typecheck:test    # test types
+npm run verify            # everything above, in order
+```
 
-## Learn more
+`npm run verify` is the only definition of "done". CI runs it on every push and
+pull request.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Project layout
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+src/app/           routes (Expo Router); index.tsx is the session/onboarding gate
+src/components/ui/ the only place UI primitives live
+src/hooks/         Clerk + Convex bridges used by screens
+src/utils/         pure helpers (currency, draft rules, error copy)
+convex/            schema, queries/mutations, pure domain rules in convex/lib
+__tests__/         node:test suites
+scripts/           design-token guard
+```
 
-## Join the community
+## Ground rules
 
-Join our community of developers creating universal apps.
+- Read `AGENTS.md` (engineering contract) and `DESIGN.md` (UI contract) before
+  changing code.
+- Current status, decisions, and pending work live in `MEMORY.md`.
+- Design plans/specs are history under `docs/superpowers/`.
+- Every UI change goes through `src/components/ui`; new tokens require updating
+  three places (see `DESIGN.md` §9).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Manual QA (not automated yet)
+
+Two real Clerk accounts: create household → onboarding → home → join from the
+second account → edit in realtime → rotate invite code → leave as member.

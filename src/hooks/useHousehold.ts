@@ -3,9 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 
 import { api } from "../../convex/_generated/api";
 
-export type HouseholdView = FunctionReturnType<
-  typeof api.households.current
->;
+export type HouseholdView = FunctionReturnType<typeof api.households.current>;
 
 /**
  * Keanggotaan rumah tangga pemanggil. `data === undefined` saat loading,

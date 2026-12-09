@@ -38,9 +38,7 @@ export default function SignUpRoute() {
 
   const loading = fetchStatus === "fetching";
   const canSubmit =
-    name.trim().length > 0 &&
-    email.trim().length > 0 &&
-    password.length > 0;
+    name.trim().length > 0 && email.trim().length > 0 && password.length > 0;
   const canVerify = code.trim().length > 0;
 
   async function sendCode() {

@@ -218,8 +218,8 @@ export default function HouseholdRoute() {
             <View className="gap-1">
               <AppText variant="title">Buat rumah tangga</AppText>
               <AppText variant="caption" tone="muted">
-                Satu rumah tangga berbagi satu anggaran. Anda menjadi
-                pemiliknya dan bisa mengundang anggota keluarga.
+                Satu rumah tangga berbagi satu anggaran. Anda menjadi pemiliknya
+                dan bisa mengundang anggota keluarga.
               </AppText>
             </View>
 

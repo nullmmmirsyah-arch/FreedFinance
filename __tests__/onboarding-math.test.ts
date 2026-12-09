@@ -23,7 +23,7 @@ const listrik = {
 
 test("sums obligations", () => {
   assert.equal(
-    sumObligations([listrik, { ...listrik, id: "air", amountCents: 15_000_000 }]),
+    sumObligations([listrik, { ...listrik, amountCents: 15_000_000 }]),
     45_000_000,
   );
 });
@@ -186,8 +186,12 @@ test("sumObligations adds monthly equivalents per row", () => {
   assert.equal(
     sumObligations([
       listrik,
-      { ...listrik, id: "pajak", amountCents: 120_000_000, intervalUnit: "year" },
-      { ...listrik, id: "art", amountCents: 3_000_000, intervalUnit: "week" },
+      {
+        ...listrik,
+        amountCents: 120_000_000,
+        intervalUnit: "year",
+      },
+      { ...listrik, amountCents: 3_000_000, intervalUnit: "week" },
     ]),
     53_000_000,
   );

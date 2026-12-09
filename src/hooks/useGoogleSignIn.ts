@@ -26,6 +26,7 @@ function logStage(stage: string, payload: Record<string, unknown>) {
     return;
   }
 
+  // eslint-disable-next-line no-console -- dev-only breadcrumb, gated by __DEV__
   console.log(`[google-sign-in] ${stage}`, payload);
 }
 

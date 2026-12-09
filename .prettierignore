@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.expo/
+.agents/
+.superpowers/
+convex/_generated/
+package-lock.json
+skills-lock.json
+assets/
+docs/
+*.md

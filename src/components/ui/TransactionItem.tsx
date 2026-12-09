@@ -48,11 +48,7 @@ export function TransactionItem({
           {date}
         </AppText>
       </View>
-      <AppText
-        variant="label"
-        tabular
-        tone={isIncome ? "success" : "default"}
-      >
+      <AppText variant="label" tabular tone={isIncome ? "success" : "default"}>
         {formatIDR(isIncome ? amount : -amount)}
       </AppText>
     </View>

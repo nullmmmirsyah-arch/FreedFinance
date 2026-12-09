@@ -23,7 +23,12 @@ export type BadgeProps = Omit<TextProps, "children"> & {
   children: ReactNode;
 };
 
-export function Badge({ tone = "safe", className, children, ...rest }: BadgeProps) {
+export function Badge({
+  tone = "safe",
+  className,
+  children,
+  ...rest
+}: BadgeProps) {
   const classes = [BASE, TONES[tone], className].filter(Boolean).join(" ");
 
   return (

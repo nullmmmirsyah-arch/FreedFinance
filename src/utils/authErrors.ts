@@ -1,6 +1,7 @@
 const FALLBACK_MESSAGE = "Terjadi kesalahan. Coba lagi.";
 
-const STRATEGY_NOT_ACTIVE = "Metode masuk ini belum aktif. Pakai metode lain dulu.";
+const STRATEGY_NOT_ACTIVE =
+  "Metode masuk ini belum aktif. Pakai metode lain dulu.";
 
 const MESSAGES: Record<string, string> = {
   form_identifier_not_found: "Email belum terdaftar. Daftar dulu, ya.",

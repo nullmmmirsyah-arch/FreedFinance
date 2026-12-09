@@ -1,10 +1,8 @@
-import { mutation } from "./_generated/server";
+import { mutation, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 import { logicalError, requireMember, requireOwner } from "./lib/access.ts";
-import type { MutationCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
 import {
   assertNonNegativeCents,
   assertInterval,
@@ -262,11 +260,7 @@ export const setObligationAmount = mutation({
 export const setObligationInterval = mutation({
   args: {
     ...obligationArgs,
-    unit: v.union(
-      v.literal("week"),
-      v.literal("month"),
-      v.literal("year"),
-    ),
+    unit: v.union(v.literal("week"), v.literal("month"), v.literal("year")),
     count: v.number(),
   },
   handler: async (ctx, args) => {

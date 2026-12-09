@@ -119,11 +119,7 @@ export default function HomeRoute() {
             </View>
             <View className="flex-row items-center justify-between gap-3">
               <View className="flex-row items-center gap-2">
-                <PiggyBank
-                  color={colors.primary}
-                  size={16}
-                  strokeWidth={2.2}
-                />
+                <PiggyBank color={colors.primary} size={16} strokeWidth={2.2} />
                 <AppText variant="label" tone="muted">
                   Tabungan bulanan
                 </AppText>
@@ -140,11 +136,7 @@ export default function HomeRoute() {
         <View className="gap-4">
           <View className="flex-row items-center justify-between gap-3">
             <View className="flex-row items-center gap-2">
-              <ReceiptText
-                color={colors.primary}
-                size={18}
-                strokeWidth={2.2}
-              />
+              <ReceiptText color={colors.primary} size={18} strokeWidth={2.2} />
               <AppText variant="title">Kewajiban</AppText>
             </View>
             <Badge tone="neutral">

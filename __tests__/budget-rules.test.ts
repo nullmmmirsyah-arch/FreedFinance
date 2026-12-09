@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  OBLIGATION_PRESETS,
-  presetById,
-} from "../convex/lib/presets.ts";
+import { OBLIGATION_PRESETS, presetById } from "../convex/lib/presets.ts";
 import {
   MAX_LABEL_LENGTH,
   MAX_OBLIGATIONS,

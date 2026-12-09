@@ -57,9 +57,7 @@ const INCOME_PRESETS = [
   500_000_000, 1_000_000_000, 1_500_000_000, 2_000_000_000,
 ];
 
-const SAVINGS_PRESETS = [
-  50_000_000, 100_000_000, 200_000_000, 300_000_000,
-];
+const SAVINGS_PRESETS = [50_000_000, 100_000_000, 200_000_000, 300_000_000];
 
 const DOTS = {
   primary: "bg-primary dark:bg-primary-dark",
@@ -267,8 +265,8 @@ export default function OnboardingRoute() {
                   <AppText variant="body" className="font-nunito-bold">
                     Uang Bebas
                   </AppText>{" "}
-                  — uang yang benar-benar aman dibelanjakan setiap bulan
-                  setelah semua kewajiban dan tabungan diamankan.
+                  — uang yang benar-benar aman dibelanjakan setiap bulan setelah
+                  semua kewajiban dan tabungan diamankan.
                 </AppText>
               </View>
 
@@ -324,11 +322,7 @@ export default function OnboardingRoute() {
             </View>
           </Card>
 
-          <Button
-            fullWidth
-            iconRight={ArrowRight}
-            onPress={() => goToStep(2)}
-          >
+          <Button fullWidth iconRight={ArrowRight} onPress={() => goToStep(2)}>
             Mulai Sekarang
           </Button>
 
@@ -343,10 +337,7 @@ export default function OnboardingRoute() {
 
       {step === 2 ? (
         <View className="gap-4">
-          <AppHeader
-            title="Pemasukan Bulanan"
-            onBack={() => goToStep(1)}
-          />
+          <AppHeader title="Pemasukan Bulanan" onBack={() => goToStep(1)} />
           <StepProgress step={2} total={TOTAL_STEPS} />
 
           <FreeSpendingCard
@@ -428,10 +419,7 @@ export default function OnboardingRoute() {
 
       {step === 3 ? (
         <View className="gap-4">
-          <AppHeader
-            title="Kewajiban Rutin"
-            onBack={() => goToStep(2)}
-          />
+          <AppHeader title="Kewajiban Rutin" onBack={() => goToStep(2)} />
           <StepProgress
             step={3}
             total={TOTAL_STEPS}
@@ -448,12 +436,10 @@ export default function OnboardingRoute() {
           />
 
           <View className="gap-1">
-            <AppText variant="heading">
-              Pilih kewajiban rutin
-            </AppText>
+            <AppText variant="heading">Pilih kewajiban rutin</AppText>
             <AppText variant="caption" tone="muted">
-              Kewajiban adalah pos wajib. Atur ritme bayarnya — tahunan atau
-              per beberapa bulan otomatis dirata-ratakan ke bulanan.
+              Kewajiban adalah pos wajib. Atur ritme bayarnya — tahunan atau per
+              beberapa bulan otomatis dirata-ratakan ke bulanan.
             </AppText>
           </View>
 
@@ -521,10 +507,8 @@ export default function OnboardingRoute() {
 
                   {draft.obligations.map((obligation) => {
                     const Icon = presetIcon(obligation.presetId);
-                    const displayName =
-                      obligation.label.trim() || "Kewajiban";
-                    const isEditing =
-                      editingObligationId === obligation.id;
+                    const displayName = obligation.label.trim() || "Kewajiban";
+                    const isEditing = editingObligationId === obligation.id;
                     // Baris hasil optimistic insert belum punya id server;
                     // jangan tawarkan edit/hapus sampai baris asli datang.
                     const isOptimistic = isOptimisticId(obligation.id);
@@ -552,23 +536,12 @@ export default function OnboardingRoute() {
                             )
                           }
                         >
-                          <IconTile
-                            icon={Icon}
-                            tone="sage"
-                            size="sm"
-                          />
+                          <IconTile icon={Icon} tone="sage" size="sm" />
                           <View className="flex-1 gap-0.5">
-                            <AppText
-                              variant="label"
-                              numberOfLines={1}
-                            >
+                            <AppText variant="label" numberOfLines={1}>
                               {displayName}
                             </AppText>
-                            <AppText
-                              variant="caption"
-                              tone="muted"
-                              tabular
-                            >
+                            <AppText variant="caption" tone="muted" tabular>
                               {formatIDR(obligation.amountCents)} /{" "}
                               {formatIntervalShort(
                                 obligation.intervalUnit,
@@ -577,11 +550,7 @@ export default function OnboardingRoute() {
                             </AppText>
                             {obligation.intervalUnit !== "month" ||
                             obligation.intervalCount !== 1 ? (
-                              <AppText
-                                variant="caption"
-                                tone="muted"
-                                tabular
-                              >
+                              <AppText variant="caption" tone="muted" tabular>
                                 ≈ {formatIDR(obligation.monthlyEquivalentCents)}{" "}
                                 / bln
                               </AppText>
@@ -634,10 +603,7 @@ export default function OnboardingRoute() {
                               label="Nominal per pembayaran"
                               value={obligation.amountCents}
                               onValueChange={(cents) =>
-                                draft.setObligationAmount(
-                                  obligation.id,
-                                  cents,
-                                )
+                                draft.setObligationAmount(obligation.id, cents)
                               }
                             />
 
@@ -757,9 +723,7 @@ export default function OnboardingRoute() {
           <Card variant="elevated">
             <View className="gap-5">
               <View className="gap-1">
-                <AppText variant="heading">
-                  Berapa yang ingin ditabung?
-                </AppText>
+                <AppText variant="heading">Berapa yang ingin ditabung?</AppText>
                 <AppText variant="caption" tone="muted">
                   Sisihkan sebelum belanja agar tujuan tetap aman.
                 </AppText>
@@ -863,9 +827,7 @@ export default function OnboardingRoute() {
           </Card>
 
           <View className="gap-1">
-            <AppText variant="heading">
-              Tinjau Rencana Keluarga
-            </AppText>
+            <AppText variant="heading">Tinjau Rencana Keluarga</AppText>
             <AppText variant="caption" tone="muted">
               Pastikan pondasi keuangan Anda sudah pas sebelum melangkah ke
               tahap akhir.
@@ -876,11 +838,7 @@ export default function OnboardingRoute() {
             <View className="gap-4">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-row items-center gap-2">
-                  <Wallet
-                    color={colors.primary}
-                    size={18}
-                    strokeWidth={2.2}
-                  />
+                  <Wallet color={colors.primary} size={18} strokeWidth={2.2} />
                   <AppText variant="title">Ringkasan Anggaran</AppText>
                 </View>
                 <Badge tone="neutral">Per Bulan</Badge>
@@ -960,11 +918,7 @@ export default function OnboardingRoute() {
                     {email || "-"}
                   </AppText>
                 </View>
-                <Check
-                  color={colors.primary}
-                  size={18}
-                  strokeWidth={2.6}
-                />
+                <Check color={colors.primary} size={18} strokeWidth={2.6} />
               </View>
             </View>
           </Card>
@@ -999,11 +953,7 @@ export default function OnboardingRoute() {
                   size={18}
                   strokeWidth={2.2}
                 />
-                <AppText
-                  variant="caption"
-                  tone="primary"
-                  className="flex-1"
-                >
+                <AppText variant="caption" tone="primary" className="flex-1">
                   Kebutuhan pokok dan alokasi masa depan Anda sudah terlindungi
                   terlebih dahulu.
                 </AppText>

@@ -16,7 +16,8 @@ test("soft highlight borders keep a dark partner", () => {
 
     return classes.some(
       (value) =>
-        /border-(primary-sage|warning)\/30/.test(value) && !value.includes("dark:"),
+        /border-(primary-sage|warning)\/30/.test(value) &&
+        !value.includes("dark:"),
     );
   });
 
@@ -25,7 +26,11 @@ test("soft highlight borders keep a dark partner", () => {
 
 test("pill labels never wrap inside the shape", () => {
   for (const file of ["Chip.tsx", "Badge.tsx"]) {
-    assert.match(read(file), /numberOfLines=\{1\}/, `${file} needs numberOfLines`);
+    assert.match(
+      read(file),
+      /numberOfLines=\{1\}/,
+      `${file} needs numberOfLines`,
+    );
   }
 });
 

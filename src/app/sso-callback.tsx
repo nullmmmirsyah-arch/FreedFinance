@@ -25,6 +25,7 @@ export default function SsoCallbackRoute() {
 
     // The single piece of evidence for a native SSO failure: did Clerk attach
     // the rotating token nonce to the allowlisted redirect URL?
+    // eslint-disable-next-line no-console -- dev-only breadcrumb, gated by __DEV__
     console.log("[sso-callback] url", url);
   }, [url]);
 

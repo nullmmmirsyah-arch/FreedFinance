@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export type ScreenProps = {
@@ -14,10 +9,7 @@ export type ScreenProps = {
 };
 
 export function Screen({ children, scroll = true, className }: ScreenProps) {
-  const classes = [
-    "flex-1 bg-background dark:bg-background-dark",
-    className,
-  ]
+  const classes = ["flex-1 bg-background dark:bg-background-dark", className]
     .filter(Boolean)
     .join(" ");
 

@@ -155,8 +155,7 @@ export function checkProject(root) {
 }
 
 const isCli =
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isCli) {
   const rootFlag = process.argv.indexOf("--root");

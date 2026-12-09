@@ -19,7 +19,9 @@ test("detects arbitrary color class (R4)", () => {
 });
 
 test("detects StyleSheet.create (R5)", () => {
-  const violations = findViolations(`const s = StyleSheet.create({ a: { flex: 1 } });`);
+  const violations = findViolations(
+    `const s = StyleSheet.create({ a: { flex: 1 } });`,
+  );
 
   assert.equal(violations[0].rule, "R5");
 });
@@ -121,7 +123,9 @@ test("detects token missing from global.css (R2)", () => {
 
   const violations = checkProject(root);
 
-  assert.ok(violations.some((v) => v.rule === "R2" && v.message.includes("muted")));
+  assert.ok(
+    violations.some((v) => v.rule === "R2" && v.message.includes("muted")),
+  );
 });
 
 test("detects token missing from theme.ts (R2)", () => {
@@ -138,5 +142,7 @@ test("detects token missing from theme.ts (R2)", () => {
 
   const violations = checkProject(root);
 
-  assert.ok(violations.some((v) => v.rule === "R2" && v.message.includes("accent")));
+  assert.ok(
+    violations.some((v) => v.rule === "R2" && v.message.includes("accent")),
+  );
 });

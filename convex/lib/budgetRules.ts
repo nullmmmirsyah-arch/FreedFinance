@@ -14,8 +14,7 @@ export type ToggleRow = {
 };
 
 export type ToggleDecision =
-  | { action: "insert" }
-  | { action: "delete"; id: string };
+  { action: "insert" } | { action: "delete"; id: string };
 
 /**
  * Keputusan toggle preset: kalau belum ada baris dengan `presetId` itu,
@@ -37,7 +36,9 @@ export function decideToggle(
     }
   }
 
-  return victim === null ? { action: "insert" } : { action: "delete", id: victim.id };
+  return victim === null
+    ? { action: "insert" }
+    : { action: "delete", id: victim.id };
 }
 
 export type SortKeyRow = {

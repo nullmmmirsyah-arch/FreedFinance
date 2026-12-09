@@ -205,7 +205,9 @@ export default function LoginRoute() {
               autoComplete="one-time-code"
             />
 
-            {banner ? <StatusBanner tone="warning">{banner}</StatusBanner> : null}
+            {banner ? (
+              <StatusBanner tone="warning">{banner}</StatusBanner>
+            ) : null}
             {info ? <StatusBanner tone="success">{info}</StatusBanner> : null}
 
             <Button

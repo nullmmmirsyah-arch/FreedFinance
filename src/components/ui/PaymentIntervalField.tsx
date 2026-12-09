@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -33,11 +33,17 @@ export function PaymentIntervalField({
   onChange,
   className,
 }: PaymentIntervalFieldProps) {
+  // `text` adalah draft yang bisa berisi input belum valid ("0", "13").
+  // `syncedCount` menandai nilai count terakhir yang sudah tercermin di draft,
+  // sehingga perubahan dari luar (mis. anggota lain) bisa diselaraskan saat
+  // render tanpa menimpa ketikan yang sedang berlangsung.
   const [text, setText] = useState(String(count));
+  const [syncedCount, setSyncedCount] = useState(count);
 
-  useEffect(() => {
+  if (count !== syncedCount) {
+    setSyncedCount(count);
     setText(String(count));
-  }, [count]);
+  }
 
   function handleChangeText(next: string): void {
     const digits = sanitizeIntervalInput(next);
@@ -46,6 +52,7 @@ export function PaymentIntervalField({
     const parsed = parseIntervalCount(digits);
 
     if (parsed !== null) {
+      setSyncedCount(parsed);
       onChange(unit, parsed);
     }
   }
@@ -65,9 +72,7 @@ export function PaymentIntervalField({
           value={text}
           onChangeText={handleChangeText}
           error={
-            parseIntervalCount(text) === null
-              ? "Isi angka 1–12"
-              : undefined
+            parseIntervalCount(text) === null ? "Isi angka 1–12" : undefined
           }
         />
 

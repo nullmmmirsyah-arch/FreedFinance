@@ -27,9 +27,7 @@ const inviteArgs = { code: v.string() };
 const nameArgs = { name: v.string() };
 
 /** Kode baru yang belum dipakai household lain, atau lempar INVITE_CODE_COLLISION. */
-async function uniqueInviteCode(
-  ctx: MutationCtx,
-): Promise<string> {
+async function uniqueInviteCode(ctx: MutationCtx): Promise<string> {
   for (let attempt = 0; attempt < MAX_INVITE_ATTEMPTS; attempt++) {
     const code = newInviteCode();
     const taken = await ctx.db
@@ -104,9 +102,10 @@ export const create = mutation({
     await ctx.db.insert("memberships", {
       householdId,
       clerkUserId: identity.subject,
-      email: typeof identity.email === "string" && identity.email.length > 0
-        ? identity.email
-        : undefined,
+      email:
+        typeof identity.email === "string" && identity.email.length > 0
+          ? identity.email
+          : undefined,
       displayName: identity.name ?? identity.givenName ?? "Anggota",
       role: "owner",
       joinedAt: now,
@@ -149,8 +148,7 @@ export const join = mutation({
       .collect();
     if (!canJoin(members.length)) throw logicalError("FULL_HOUSEHOLD");
 
-    const displayName =
-      identity.name ?? identity.givenName ?? "Anggota";
+    const displayName = identity.name ?? identity.givenName ?? "Anggota";
     const email =
       typeof identity.email === "string" && identity.email.length > 0
         ? identity.email

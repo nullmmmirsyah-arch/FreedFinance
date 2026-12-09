@@ -285,10 +285,39 @@ Living notes on status, decisions, and pending work. Plans in `prompts/` are his
 
 **Masih terbuka:** uji dua akun nyata, instance production + `clerk deploy`, ekspor backup terjadwal. Temuan review layar (gate `budget === null`, baris optimistis read-only, `maxLength` label, aturan `shouldClearError` + banner yang bisa ditutup, gate `completedAt` di beranda dengan jalan keluar ke `/household` dari onboarding, back guard/konfirmasi keluar di `/household`, normalisasi kode undangan) sudah diperbaiki; sisa minor: spinner saat query memuat, kemungkinan kilasan form setelah create/join (perlu uji manual), dan mutation "buat anggaran" untuk keadaan invariant tanpa dokumen anggaran.
 
+## 2026-12-09 - Gerbang kualitas (ESLint, Prettier, test discovery, CI)
+
+**Goal:** `npm run verify` jadi satu-satunya definisi "selesai", tidak bergantung pada kebiasaan masing-masing developer.
+
+**Ditambah:**
+- `eslint.config.js` (flat config, `eslint-config-expo` SDK 58) + `eslint`, `eslint-config-expo`, `prettier`, `@types/node` di devDependencies (lewat `npx expo install --dev`).
+- Aturan tambahan: `@typescript-eslint/consistent-type-imports` (error) dan `no-console` (error; dua log `__DEV__` diberi disable eksplisit).
+- `.prettierrc.json` (printWidth 80, double quote, trailing comma all, `endOfLine: "auto"`) + `.prettierignore`.
+- `tsconfig.test.json` + script `typecheck:test`; `__tests__` tetap dikecualikan dari tsconfig app.
+- `types/css.d.ts` supaya `tsc` jalan di CI tanpa `expo-env.d.ts` (generated + gitignored).
+- `.nvmrc` (24) + `engines.node >= 22.18.0` (syarat type stripping `node --test`).
+- `.github/workflows/verify.yml` → `npm ci && npm run verify` pada push/PR.
+- `.env.example` (nama variabel saja) dan README nyata (setup, env, commands, layout, QA manual).
+
+**Diubah:**
+- `scripts.test` sekarang glob `__tests__/**/*.test.{ts,mjs}` — test baru otomatis ikut tanpa mengedit package.json.
+- `verify` = `check:design` + `lint` + `format:check` + `test` + `typecheck` + `typecheck:test`.
+- Script `reset-project` dihapus (file target tidak ada).
+- `PaymentIntervalField` tidak lagi `setState` di effect; sinkronisasi prop `count` dilakukan saat render lewat `syncedCount`.
+- `convex/onboarding.ts` impor duplikat digabung; `useAuthUser` memakai `T[]`.
+- 30 file dinormalisasi Prettier (formatting saja, tanpa perubahan perilaku).
+
+**Bug ikut tertangkap:** `tsc` pada test menemukan 3 fixture `Rhythm` membawa `id` yang tidak ada di tipe.
+
+**Verifikasi:** `npm run verify` exit 0 (design PASS, lint bersih, format bersih, 104/104 test, tsc app + test bersih). Simulasi CI tanpa `.expo/` dan `expo-env.d.ts` juga `tsc` exit 0.
+
 ## Next up
 
-- Convert screens from `StyleSheet.create` to `className` as they get built.
+- **Fase 2:** satukan domain bersama (`shared/` untuk money/presets/rules), satu peta error → copy, semua akses Convex lewat `src/hooks`, pecah `onboarding.tsx` per langkah, tambah `LoadingScreen` + `ErrorBoundary`.
+- **Fase 3:** perluas guard ke R6 (`font-bold/semibold/sans`) + R7 (prop warna mentah), `convex-test` untuk mutation, test hook, indeks status di `docs/`.
+- **Fase 4:** approve/tolak spec monthly-closing sebelum mengubah `convex/schema.ts`.
 - Manual check alur dua akun (buat/gabung rumah tangga, edit real-time, rotate kode, keluar member) di web + HP.
 - Manual check ritme kewajiban (tiap 2 pekan, tahunan) di HP.
 - Siapkan instance Convex production + backup terjadwal sebelum dipakai keluarga.
+- Rapikan AGENTS.md yang masih menyebut `src/mocks/**` dan `prompts/`.
 - Optional: VS Code `tailwindCSS.classAttributes` for custom `*ClassName` props.

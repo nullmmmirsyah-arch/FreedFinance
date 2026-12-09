@@ -1,11 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
-import {
-  Pressable,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 
 import { useThemeColors } from "@/hooks/useThemeColors";
 import { formatIDRInput, parseIDRToCents } from "@/utils/currency";

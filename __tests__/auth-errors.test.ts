@@ -89,8 +89,14 @@ test("explains rate limiting", () => {
 test("explains a strategy the instance has not enabled", () => {
   const expected = "Metode masuk ini belum aktif. Pakai metode lain dulu.";
 
-  assert.equal(describeAuthError({ errors: [{ code: "strategy_not_allowed" }] }), expected);
-  assert.equal(describeAuthError({ errors: [{ code: "strategy_not_supported" }] }), expected);
+  assert.equal(
+    describeAuthError({ errors: [{ code: "strategy_not_allowed" }] }),
+    expected,
+  );
+  assert.equal(
+    describeAuthError({ errors: [{ code: "strategy_not_supported" }] }),
+    expected,
+  );
 });
 
 test("explains a password that is too weak", () => {

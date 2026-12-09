@@ -38,9 +38,13 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.12",
+    "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "lightningcss": "1.30.1",
     "postcss": "8.5.32",
+    "prettier": "^3.10.2",
     "tailwindcss": "4.1.12",
     "typescript": "~6.0.3"
   },
@@ -49,14 +53,20 @@
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"convex/*.ts\" \"convex/lib/*.ts\" \"__tests__/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{js,mjs,json,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"convex/*.ts\" \"convex/lib/*.ts\" \"__tests__/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" \"*.{js,mjs,json,css}\"",
     "check:design": "node scripts/check-design.mjs",
-    "test": "node --test __tests__/currency.test.ts __tests__/onboarding-math.test.ts __tests__/interval-input.test.ts __tests__/budget-rules.test.ts __tests__/household-rules.test.ts __tests__/budget-draft.test.ts __tests__/auth-errors.test.ts __tests__/check-design.test.mjs __tests__/dark-mode.test.mjs",
-    "verify": "npm run check:design && npm test && npx tsc --noEmit"
+    "test": "node --test \"__tests__/**/*.test.ts\" \"__tests__/**/*.test.mjs\"",
+    "typecheck": "tsc --noEmit",
+    "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
+    "verify": "npm run check:design && npm run lint && npm run format:check && npm test && npm run typecheck && npm run typecheck:test"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   },
   "private": true
 }

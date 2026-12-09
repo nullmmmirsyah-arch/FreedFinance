@@ -95,9 +95,7 @@ export function monthlyEquivalentCents(rhythm: Rhythm): Cents {
   const whole = numerator / denominator;
   const remainder = numerator % denominator;
 
-  return Number(
-    remainder === BigInt(0) ? whole : whole + BigInt(1),
-  );
+  return Number(remainder === BigInt(0) ? whole : whole + BigInt(1));
 }
 
 export function formatIntervalShort(

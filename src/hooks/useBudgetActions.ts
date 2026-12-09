@@ -70,7 +70,8 @@ function toActionError(caught: unknown): NonNullable<BudgetActionError> {
         "Perubahan tidak dapat disimpan. Periksa isian lalu coba lagi.",
     };
   }
-  const message = caught instanceof Error ? caught.message : "Unexpected error.";
+  const message =
+    caught instanceof Error ? caught.message : "Unexpected error.";
   return { code: "UNKNOWN", message };
 }
 
@@ -123,10 +124,12 @@ function toggleOptimistic(
 
   if (victim !== null) {
     const victimId = victim.id;
-    const remaining = current.obligations.filter(
-      (row) => row.id !== victimId,
+    const remaining = current.obligations.filter((row) => row.id !== victimId);
+    store.setQuery(
+      api.budget.current,
+      {},
+      rebuildBudgetView(current, remaining),
     );
-    store.setQuery(api.budget.current, {}, rebuildBudgetView(current, remaining));
     return;
   }
 
@@ -194,8 +197,10 @@ export function useBudgetActions(): BudgetActions {
   const completeMutation = useMutation(api.onboarding.complete);
   const resetMutation = useMutation(api.onboarding.reset);
 
-  const toggleObligation = toggleMutation.withOptimisticUpdate(toggleOptimistic);
-  const removeObligation = removeMutation.withOptimisticUpdate(removeOptimistic);
+  const toggleObligation =
+    toggleMutation.withOptimisticUpdate(toggleOptimistic);
+  const removeObligation =
+    removeMutation.withOptimisticUpdate(removeOptimistic);
 
   type ActionOutcome<T> = { ok: true; value: T } | { ok: false };
 
